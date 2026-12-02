@@ -1081,9 +1081,16 @@
         function visibleRows(rows) {
           return rows.filter((row) => !isTemporarilyHidden(row));
         }
+        function campaignRowsForActiveTab() {
+          return $("campaigns").classList.contains("active")
+            ? campaignsData
+            : visibleRows(campaignsData);
+        }
         function populateMonthFilter() {
           const selectedMonth = $("m").value,
-            hiddenMonths = TEMPORARILY_HIDDEN_PERIODS.get($("year").value);
+            hiddenMonths = $("campaigns").classList.contains("active")
+              ? null
+              : TEMPORARILY_HIDDEN_PERIODS.get($("year").value);
           $("m").replaceChildren(new Option("All Months", "All Months"));
           M.filter((month) => !hiddenMonths || !hiddenMonths.has(month)).forEach(
             (month) => $("m").add(new Option(month, month)),
@@ -1241,7 +1248,7 @@
               ...Object.values(engagementData).flat(),
               ...Object.values(marketableBreakdownData).flat(),
               ...Object.values(audienceData).flat(),
-              ...campaignsData,
+              ...campaignRowsForActiveTab(),
               ...formsData,
             ],
             countries = [
@@ -1300,9 +1307,8 @@
             },
           ]);
         }
-        function lineMulti(id, sets) {
-          const months = chartMonths(),
-            availableValues = sets
+        function lineMulti(id, sets, months = chartMonths()) {
+          const availableValues = sets
               .flatMap((set) => set.v)
               .filter(
                 (value) =>
@@ -1483,7 +1489,7 @@
                 ([dimension, rows]) => [dimension, visibleRows(rows)],
               ),
             );
-            campaignsData = visibleRows(payload.campaigns);
+            campaignsData = payload.campaigns;
             formsData = visibleRows(payload.forms);
             availableMetrics = new Set(payload.metrics);
             populateFilter(
@@ -1571,8 +1577,11 @@
             ),
             scopedEstore = selectedRows(estoreData),
             scopedEstoreTrend = selectedRows(estoreData, false),
-            campaignRows = selectedRows(campaignsData),
-            campaignTrendRows = selectedRows(campaignsData, false),
+            campaignRows = selectedRows(campaignRowsForActiveTab()),
+            campaignTrendRows = selectedRows(
+              campaignRowsForActiveTab(),
+              false,
+            ),
             formRows = selectedRows(formsData),
             formTrendRows = selectedRows(formsData, false),
             hasMetricData = (metric) =>
@@ -2029,7 +2038,7 @@
               "No marketable data for this filter.",
             );
           }
-          const monthlyCampaigns = chartMonths().map((month) =>
+          const monthlyCampaigns = M.map((month) =>
               campaignTrendRows.filter((row) => row.month === month),
             ),
             campaignOpen = monthlyCampaigns.map((rows) => {
@@ -2075,7 +2084,7 @@
               c: "#f5a623",
               format: "percent",
             },
-          ]);
+          ], M);
           bars(
             "campaignMix",
             [...new Set(campaignRows.map((row) => row.type))].map((type) => [
@@ -2260,6 +2269,10 @@
                 .forEach((x) => x.classList.remove("active"));
               b.classList.add("active");
               $(b.dataset.t).classList.add("active");
+              if (populateMonthFilter()) {
+                $("q").value = quarterForMonth($("m").value);
+              }
+              refreshCountryFilter();
               resetTablePages();
               render();
             }),

@@ -29,10 +29,11 @@ preserves region totals for the `All Countries` selection. It applies to
 country-bearing metrics, campaign and form details, eStore, engagement, and
 audience dimensions.
 
-FY26 data for January through September is temporarily hidden across the
-dashboard. The source JSON remains unchanged; the display restriction is
-configured by `TEMPORARILY_HIDDEN_PERIODS` in `index.html` and can be removed
-when those periods should be shown again.
+FY26 data for January through September is temporarily hidden outside the
+Campaigns tab, where those periods remain available for campaign analysis. The
+source JSON remains unchanged; the display restriction is configured by
+`TEMPORARILY_HIDDEN_PERIODS` in `index.html` and can be removed when those
+periods should be shown throughout the dashboard again.
 
 Serve the dashboard from a web server; opening `index.html` directly from disk
 does not allow the browser to fetch its adjacent JSON file. Keep the hosting
