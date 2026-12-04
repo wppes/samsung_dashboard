@@ -24,6 +24,9 @@ region totals and as language-level rows. The Language filter defaults to
 values come from the supplemental workbook's Segment column. Campaigns can be
 filtered by language; forms are not language-filterable because the
 supplemental form sheet does not contain a Segment column.
+The Forms detail table displays all source fields: Year, Quarter, Month,
+Region, Form Name, Type, Country, Total submission, Unique Submission,
+New Contacts, and Marketable Contacts.
 If a row has `SEBN` in Segment and a language value in Region, the converter
 recognizes and normalizes those reversed values; other non-SEBN region values
 remain errors.

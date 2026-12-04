@@ -1007,13 +1007,17 @@
             <table>
               <thead>
                 <tr>
-                  <th>Form</th>
-                  <th>Region</th>
-                  <th>Country</th>
+                  <th>Year</th>
+                  <th>Quarter</th>
                   <th>Month</th>
-                  <th>Submissions</th>
-                  <th>Unique</th>
+                  <th>Region</th>
+                  <th>Form Name</th>
+                  <th>Type</th>
+                  <th>Country</th>
+                  <th>Total Submission</th>
+                  <th>Unique Submission</th>
                   <th>New Contacts</th>
+                  <th>Marketable Contacts</th>
                 </tr>
               </thead>
               <tbody id="formRows"></tbody>
@@ -2398,8 +2402,25 @@
                 M.indexOf(b.month) - M.indexOf(a.month),
             )
             .map(
-              (row) =>
-                `<tr><td>${escapeHtml(row.name)}</td><td>${escapeHtml(row.region)}</td><td>${escapeHtml(row.country === "All" ? "All Countries" : (row.country ?? "Not available"))}</td><td>${escapeHtml(row.month)}</td><td>${displayAvailable(row.submissions)}</td><td>${displayAvailable(row.uniqueSubmissions)}</td><td>${displayAvailable(row.newContacts)}</td></tr>`,
+              (row) => {
+                const country =
+                  row.country === "All"
+                    ? "All Countries"
+                    : (row.country ?? "Not available");
+                return `<tr>
+                  <td>${escapeHtml(row.year)}</td>
+                  <td>${escapeHtml(row.quarter)}</td>
+                  <td>${escapeHtml(row.month)}</td>
+                  <td>${escapeHtml(row.region)}</td>
+                  <td>${escapeHtml(row.name)}</td>
+                  <td>${escapeHtml(row.type)}</td>
+                  <td>${escapeHtml(country)}</td>
+                  <td>${displayAvailable(row.submissions)}</td>
+                  <td>${displayAvailable(row.uniqueSubmissions)}</td>
+                  <td>${displayAvailable(row.newContacts)}</td>
+                  <td>${displayAvailable(row.marketableContacts)}</td>
+                </tr>`;
+              },
             );
           renderPaginatedTable("campaign");
           renderPaginatedTable("form");
