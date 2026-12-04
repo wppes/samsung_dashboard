@@ -1676,7 +1676,7 @@
                   `${sheet.name}: ${sheet.status === "included-placeholder" ? "included; values repeat across rows" : sheet.status}`,
               )
               .join("\n");
-            status.style.display = "block";
+            status.style.display = "none";
             render();
           } catch (error) {
             status.setAttribute("role", "alert");
