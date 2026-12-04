@@ -2,6 +2,7 @@ import argparse
 import json
 import math
 import warnings
+from datetime import date, datetime
 from pathlib import Path
 
 from openpyxl import load_workbook
@@ -92,8 +93,40 @@ AUDIENCE_SHEETS = {
         "Marketable",
     ),
 }
+KNOWN_PLACEHOLDER_SHEETS = {"sheet1", "sheet2", "sheet3"}
+OUT_OF_SCOPE_SHEETS = {"active contacts"}
+CAMPAIGN_REGION_ALIASES = {"SEUK": "SEUK SMB"}
 CAMPAIGN_SHEET = "Campaign Performance"
 FORM_SHEET = "Form submission"
+SEBN_METRIC_SHEETS = {
+    "Total Database": "db",
+    "Total - Opt-in Contacts": "optIn",
+    "Total - Opt-Out Contacts": "optOut",
+    "Total - Neither Opt-in Out Cont": "neither",
+    "Total New Contacts": "newContacts",
+    "Total New Subscribers": "newSubscribers",
+    "Total New Unsubscribers": "newUnsubscribers",
+    "Marketable Database": "market",
+}
+SEBN_ESTORE_SHEETS = {
+    "eStore Contacts - Registered": "registered",
+    "eStore Contacts - Sale": "sale",
+    "eStore Contacts - Abandoned": "abandoned",
+}
+SEBN_ENGAGEMENT_SHEETS = {
+    "Engaged": "engaged",
+    "Touched": "touched",
+}
+SEBN_MARKETABLE_BREAKDOWN_SHEETS = {
+    "Marketable Database - I4B": "i4b",
+    "Marketable Database - Without I": "withoutI4B",
+    "Marketable - Non eStore Contact": "nonEstore",
+}
+SEBN_AUDIENCE_SHEETS = {
+    "Global Industry": "industry",
+    "Lead Source": "sources",
+    "No of Employees": "employees",
+}
 
 
 def normalized(value):
@@ -103,6 +136,14 @@ def normalized(value):
 def country_name(value):
     name = str(value or "").strip()
     return COUNTRY_ALIASES.get(name.casefold(), name)
+
+
+def region_and_segment(region, segment):
+    region = str(region or "").strip()
+    segment = str(segment or "").strip()
+    if region.upper() != "SEBN" and segment.upper() == "SEBN":
+        return segment, region
+    return region, segment
 
 
 def number(value, location, blank_as_zero=False):
@@ -129,7 +170,7 @@ def optional_number(value, location):
     return number(value, location)
 
 
-def rows_for_metric(workbook, sheet_name, metric_name):
+def rows_for_metric(workbook, sheet_name, metric_name, include_segments=False):
     if sheet_name not in workbook.sheetnames:
         raise ValueError(f"Workbook is missing the required sheet {sheet_name!r}.")
     worksheet = workbook[sheet_name]
@@ -163,9 +204,13 @@ def rows_for_metric(workbook, sheet_name, metric_name):
             f"Sheet {sheet_name!r} is missing a year, quarter, month, or region column."
         )
     country_index = header_indexes.get("country")
+    segment_index = header_indexes.get("segment") if include_segments else None
+    if include_segments and segment_index is None:
+        raise ValueError(f"Sheet {sheet_name!r} is missing the 'segment' column.")
 
     result = {}
     country_result = {}
+    segment_result = {}
     summary_keys = set()
     for row_number, row in enumerate(iterator, start=2):
         key_cells = tuple(
@@ -194,6 +239,12 @@ def rows_for_metric(workbook, sheet_name, metric_name):
             if country_index is not None and country_index < len(row)
             else ""
         )
+        segment = (
+            str(row[segment_index] or "").strip()
+            if segment_index is not None and segment_index < len(row)
+            else ""
+        )
+        region, segment = region_and_segment(region, segment)
         if region not in REGIONS and country in REGIONS:
             country, region = region, country
         if month not in MONTHS or region not in REGIONS:
@@ -205,6 +256,19 @@ def rows_for_metric(workbook, sheet_name, metric_name):
                 f"Sheet {sheet_name!r}, row {row_number}: unknown quarter {quarter!r}."
             )
         key = (year, quarter, month, region)
+        if segment:
+            segment_key = (*key, segment)
+            segment_record = segment_result.setdefault(
+                segment_key,
+                {"value": None, "products": [None] * len(PRODUCTS)},
+            )
+            if value is not None:
+                segment_record["value"] = (segment_record["value"] or 0) + value
+            for index, product_value in enumerate(product_values):
+                if product_value is not None:
+                    segment_record["products"][index] = (
+                        (segment_record["products"][index] or 0) + product_value
+                    )
         if country and country.lower() != "all":
             country_key = (*key, country)
             country_record = country_result.setdefault(
@@ -235,10 +299,14 @@ def rows_for_metric(workbook, sheet_name, metric_name):
                 record["products"][index] = (
                     (record["products"][index] or 0) + product_value
                 )
+    if include_segments:
+        return result, country_result, segment_result
     return result, country_result
 
 
-def rows_for_dimension(workbook, sheet_name, category_name, metric_name):
+def rows_for_dimension(
+    workbook, sheet_name, category_name, metric_name, include_segments=False
+):
     if sheet_name not in workbook.sheetnames:
         raise ValueError(f"Workbook is missing the required sheet {sheet_name!r}.")
     worksheet = workbook[sheet_name]
@@ -283,6 +351,9 @@ def rows_for_dimension(workbook, sheet_name, category_name, metric_name):
             f"Sheet {sheet_name!r} is missing product columns: "
             f"{', '.join(missing_products)}."
         )
+    segment_index = header_indexes.get("segment") if include_segments else None
+    if include_segments and segment_index is None:
+        raise ValueError(f"Sheet {sheet_name!r} is missing the 'segment' column.")
 
     indexes = [header_indexes[name] for name in required]
     product_indexes = [
@@ -319,6 +390,12 @@ def rows_for_dimension(workbook, sheet_name, category_name, metric_name):
             if country_index is not None and country_index < len(row)
             else ""
         )
+        segment = (
+            str(row[segment_index] or "").strip()
+            if segment_index is not None and segment_index < len(row)
+            else ""
+        )
+        region, segment = region_and_segment(region, segment)
         if region not in REGIONS and country in REGIONS:
             country, region = region, country
         year, quarter, month, region = [
@@ -342,11 +419,12 @@ def rows_for_dimension(workbook, sheet_name, category_name, metric_name):
                 "products": products,
             }
         summary_key = (year, quarter, month, region, record["category"])
-        result.append((summary_key, country, record))
+        result.append((summary_key, country, segment, record))
     region_totals = {}
     summary_rows = {}
     country_rows = []
-    for key, country, record in result:
+    segment_totals = {}
+    for key, country, segment, record in result:
         if country.lower() == "all":
             summary_rows[key] = record
             continue
@@ -367,6 +445,25 @@ def rows_for_dimension(workbook, sheet_name, category_name, metric_name):
                 )
         if country:
             country_rows.append({**record, "country": country})
+        if segment:
+            segment_key = (*key, segment)
+            segment_total = segment_totals.setdefault(
+                segment_key,
+                {
+                    **record,
+                    "value": None,
+                    "products": [None] * len(PRODUCTS),
+                },
+            )
+            if record["value"] is not None:
+                segment_total["value"] = (
+                    (segment_total["value"] or 0) + record["value"]
+                )
+            for index, value in enumerate(record["products"]):
+                if value is not None:
+                    segment_total["products"][index] = (
+                        (segment_total["products"][index] or 0) + value
+                    )
 
     aggregate_rows = []
     for key in dict.fromkeys((*region_totals, *summary_rows)):
@@ -378,7 +475,16 @@ def rows_for_dimension(workbook, sheet_name, category_name, metric_name):
                 "country": None,
             }
         )
-    return aggregate_rows + country_rows
+    segment_rows = [
+        {
+            **values,
+            "products": list(values["products"]),
+            "country": None,
+            "segment": key[5],
+        }
+        for key, values in segment_totals.items()
+    ]
+    return aggregate_rows + country_rows + segment_rows
 
 
 def cell_value(row, indexes, key):
@@ -398,6 +504,34 @@ def nullable_number(value, location):
     if not math.isfinite(result):
         raise ValueError(f"{location}: invalid number {value!r}.")
     return result
+
+
+def nullable_date(value, location):
+    if value is None or value == "" or (
+        isinstance(value, str) and value.strip().upper() in {"NA", "N/A", "BLANK"}
+    ):
+        return None
+    if isinstance(value, str) and value.strip() == "########":
+        warnings.warn(
+            f"{location}: Sent On is unavailable ('########'); date omitted.",
+            stacklevel=2,
+        )
+        return None
+    if isinstance(value, datetime):
+        return value.date().isoformat()
+    if isinstance(value, date):
+        return value.isoformat()
+    if isinstance(value, str):
+        for date_format in ("%d-%m-%Y", "%Y-%m-%d"):
+            try:
+                return datetime.strptime(value.strip(), date_format).date().isoformat()
+            except ValueError:
+                continue
+        raise ValueError(
+            f"{location}: expected a date in DD-MM-YYYY or YYYY-MM-DD format, "
+            f"found {value!r}."
+        )
+    raise ValueError(f"{location}: expected a date, found {value!r}.")
 
 
 def data_sheet_status(worksheet, metric_names):
@@ -488,16 +622,22 @@ def read_detail_sheet(workbook, sheet_name, kind):
         if not any(value is not None and value != "" for value in row):
             continue
         get = lambda key: cell_value(row, indexes, key)
+        region, segment = region_and_segment(get("region"), get("segment"))
         if kind == "campaign":
             result.append(
                 {
                     "year": str(get("year") or "").strip(),
                     "quarter": str(get(quarter_header) or "").strip(),
                     "month": str(get("month") or "").strip(),
-                    "region": str(get("region") or "").strip(),
+                    "region": region,
                     "country": country_name(get("country")) or None,
+                    "segment": segment or None,
                     "type": str(get("type") or "").strip(),
                     "campaign": str(get(campaign_name_header) or "").strip(),
+                    "emailName": str(get("email name") or "").strip() or None,
+                    "sentOn": nullable_date(
+                        get("sent on"), f"{sheet_name} row {row_number}"
+                    ),
                     "sent": nullable_number(get("total_sent"), f"{sheet_name} row {row_number}"),
                     "delivered": nullable_number(get("total_delivered"), f"{sheet_name} row {row_number}"),
                     "uniqueOpens": nullable_number(get("unique_html_opens"), f"{sheet_name} row {row_number}"),
@@ -512,8 +652,9 @@ def read_detail_sheet(workbook, sheet_name, kind):
                     "year": str(get("year") or "").strip(),
                     "quarter": str(get(quarter_header) or "").strip(),
                     "month": str(get("month") or "").strip(),
-                    "region": str(get("region") or "").strip(),
+                    "region": region,
                     "country": country_name(get("country")) or None,
+                    "segment": segment or None,
                     "name": str(get("form name") or "").strip(),
                     "type": str(get("type") or "").strip(),
                     "submissions": nullable_number(get("total submission"), f"{sheet_name} row {row_number}"),
@@ -522,6 +663,37 @@ def read_detail_sheet(workbook, sheet_name, kind):
                     "marketableContacts": nullable_number(get("marketable contacts"), f"{sheet_name} row {row_number}"),
                 }
             )
+    if kind == "campaign":
+        def campaign_identity(row):
+            return tuple(
+                row.get(field)
+                for field in (
+                    "year",
+                    "quarter",
+                    "month",
+                    "country",
+                    "type",
+                    "campaign",
+                    "emailName",
+                )
+            )
+
+        canonical_campaigns = {
+            campaign_identity(row)
+            for row in result
+            if row["region"].upper() == "SEUK SMB" and row.get("emailName")
+        }
+        retained = []
+        for row in result:
+            if row["region"].upper() == "SEUK":
+                if (
+                    row.get("emailName")
+                    and campaign_identity(row) in canonical_campaigns
+                ):
+                    continue
+                row["region"] = CAMPAIGN_REGION_ALIASES["SEUK"]
+            retained.append(row)
+        result = retained
     return result
 
 
@@ -536,6 +708,8 @@ def audit_sheets(workbook):
         | {CAMPAIGN_SHEET, FORM_SHEET}
     )
     for worksheet in workbook.worksheets:
+        if normalized(worksheet.title) in OUT_OF_SCOPE_SHEETS:
+            continue
         rows = list(worksheet.iter_rows(values_only=True))
         headers = [normalized(value) for value in rows[0]] if rows else []
         populated_rows = [
@@ -569,18 +743,21 @@ def audit_sheets(workbook):
             else:
                 status = "loaded"
         else:
-            metric_index = 5 if len(headers) > 5 else 4
-            values = [
-                row[metric_index]
-                for row in populated_rows
-                if metric_index < len(row) and isinstance(row[metric_index], (int, float))
-            ]
-            if not values:
-                status = "blank"
-            elif len(set(values)) <= max(12, math.floor(len(values) * 0.1)):
+            if normalized(worksheet.title) in KNOWN_PLACEHOLDER_SHEETS:
                 status = "placeholder"
             else:
-                status = "not-integrated"
+                metric_index = 5 if len(headers) > 5 else 4
+                values = [
+                    row[metric_index]
+                    for row in populated_rows
+                    if metric_index < len(row) and isinstance(row[metric_index], (int, float))
+                ]
+                if not values:
+                    status = "blank"
+                elif len(set(values)) <= max(12, math.floor(len(values) * 0.1)):
+                    status = "placeholder"
+                else:
+                    status = "not-integrated"
         audit.append(
             {
                 "name": worksheet.title,
@@ -591,8 +768,8 @@ def audit_sheets(workbook):
     return audit
 
 
-def metric_records(rows):
-    return [
+def metric_records(rows, segment_rows=None):
+    records = [
         {
             "year": key[0],
             "quarter": key[1],
@@ -604,6 +781,194 @@ def metric_records(rows):
         }
         for key, values in rows.items()
     ]
+    if segment_rows:
+        records.extend(
+            {
+                "year": key[0],
+                "quarter": key[1],
+                "month": key[2],
+                "region": key[3],
+                "country": None,
+                "segment": key[4],
+                "value": values["value"],
+                "products": values["products"],
+            }
+            for key, values in segment_rows.items()
+        )
+    return records
+
+
+def sebn_sheet_name(workbook, expected_name):
+    matches = [
+        name
+        for name in workbook.sheetnames
+        if normalized(name) == normalized(expected_name)
+    ]
+    if not matches:
+        raise ValueError(
+            f"SEBN workbook is missing the required sheet {expected_name!r}."
+        )
+    sheet_name = matches[0]
+    worksheet = workbook[sheet_name]
+    iterator = worksheet.iter_rows(values_only=True)
+    headers = [normalized(value) for value in next(iterator, ())]
+    region_index = next(
+        (index for index, value in enumerate(headers) if value == "region"),
+        None,
+    )
+    segment_index = next(
+        (index for index, value in enumerate(headers) if value == "segment"),
+        None,
+    )
+    if region_index is None:
+        raise ValueError(
+            f"SEBN workbook sheet {sheet_name!r} is missing the 'Region' column."
+        )
+    for row_number, row in enumerate(iterator, start=2):
+        if not any(value is not None and value != "" for value in row):
+            continue
+        region = str(
+            row[region_index] if region_index < len(row) else ""
+        ).strip()
+        segment = str(
+            row[segment_index]
+            if segment_index is not None and segment_index < len(row)
+            else ""
+        ).strip()
+        if region and region.upper() != "SEBN" and segment.upper() != "SEBN":
+            raise ValueError(
+                f"SEBN workbook sheet {sheet_name!r}, row {row_number}: "
+                f"expected region 'SEBN', found {region!r}."
+            )
+    return sheet_name
+
+
+def combine_metric_rows(metric_rows, segment_rows, compact=False):
+    records = {}
+    quarter_key = "q" if compact else "quarter"
+    month_key = "m" if compact else "month"
+    region_key = "r" if compact else "region"
+
+    def add_record(key, metric, values, segment=None):
+        record_key = (*key[:4], segment)
+        record = records.setdefault(
+            record_key,
+            {
+                "year": key[0],
+                quarter_key: key[1],
+                month_key: key[2],
+                region_key: key[3],
+                "country": None,
+            },
+        )
+        if segment is not None:
+            record["segment"] = segment
+        record[metric] = values["value"]
+        record[f"{metric}Products"] = values["products"]
+
+    for metric, rows in metric_rows.items():
+        for key, values in rows.items():
+            add_record(key, metric, values)
+        for key, values in segment_rows.get(metric, {}).items():
+            add_record(key, metric, values, segment=key[4])
+    return list(records.values())
+
+
+def remove_region(rows, field):
+    return [
+        row
+        for row in rows
+        if str(row.get(field) or "").strip().upper() != "SEBN"
+    ]
+
+
+def sebn_metric_groups(workbook, sheet_map):
+    metric_rows = {}
+    segment_rows = {}
+    for sheet_name, metric in sheet_map.items():
+        actual_sheet = sebn_sheet_name(workbook, sheet_name)
+        metric_rows[metric], _, segment_rows[metric] = rows_for_metric(
+            workbook,
+            actual_sheet,
+            "Total Contacts",
+            include_segments=True,
+        )
+    return metric_rows, segment_rows
+
+
+def sebn_dimension_rows(workbook, sheet_map):
+    dimensions = {}
+    for sheet_name, dimension in sheet_map.items():
+        actual_sheet = sebn_sheet_name(workbook, sheet_name)
+        dimensions[dimension] = rows_for_dimension(
+            workbook,
+            actual_sheet,
+            "Category",
+            "Total Contacts",
+            include_segments=True,
+        )
+    return dimensions
+
+
+def replace_sebn_data(payload, sebn_path):
+    workbook = load_workbook(sebn_path, read_only=True, data_only=True)
+    try:
+        metric_rows, segment_metric_rows = sebn_metric_groups(
+            workbook, SEBN_METRIC_SHEETS
+        )
+        estore_rows, segment_estore_rows = sebn_metric_groups(
+            workbook, SEBN_ESTORE_SHEETS
+        )
+        engagement_rows, segment_engagement_rows = sebn_metric_groups(
+            workbook, SEBN_ENGAGEMENT_SHEETS
+        )
+        marketable_rows, segment_marketable_rows = sebn_metric_groups(
+            workbook, SEBN_MARKETABLE_BREAKDOWN_SHEETS
+        )
+        audience_rows = sebn_dimension_rows(workbook, SEBN_AUDIENCE_SHEETS)
+        campaign_sheet = sebn_sheet_name(workbook, CAMPAIGN_SHEET)
+        form_sheet = sebn_sheet_name(workbook, "Form Submission")
+        campaigns = read_detail_sheet(workbook, campaign_sheet, "campaign")
+        forms = read_detail_sheet(workbook, form_sheet, "form")
+    finally:
+        workbook.close()
+
+    payload["records"] = remove_region(payload["records"], "r") + combine_metric_rows(
+        metric_rows, segment_metric_rows, compact=True
+    )
+    payload["estore"] = remove_region(payload["estore"], "region") + combine_metric_rows(
+        estore_rows, segment_estore_rows
+    )
+    for metric, rows in engagement_rows.items():
+        payload["engagement"][metric] = remove_region(
+            payload["engagement"][metric], "region"
+        ) + metric_records(rows, segment_engagement_rows[metric])
+    for metric, rows in marketable_rows.items():
+        payload["marketableBreakdown"][metric] = remove_region(
+            payload["marketableBreakdown"][metric], "region"
+        ) + metric_records(rows, segment_marketable_rows[metric])
+    for dimension, rows in audience_rows.items():
+        payload["audienceDimensions"][dimension] = remove_region(
+            payload["audienceDimensions"][dimension], "region"
+        ) + rows
+    payload["campaigns"] = remove_region(payload["campaigns"], "region") + campaigns
+    payload["forms"] = remove_region(payload["forms"], "region") + forms
+    payload["sourceWorkbook"] = (
+        f"{payload['sourceWorkbook']} + {sebn_path.name}"
+    )
+    aggregate_rows = [
+        row
+        for row in payload["records"]
+        if row.get("country") is None and not row.get("segment")
+    ]
+    expected_database_rows = len({row["year"] for row in aggregate_rows}) * len(
+        MONTHS
+    ) * len(REGIONS)
+    payload["missingDatabaseRows"] = max(
+        0,
+        expected_database_rows
+        - sum(row.get("db") is not None for row in aggregate_rows),
+    )
 
 
 def build_payload(input_path):
@@ -777,10 +1142,19 @@ def main():
         default=Path(__file__).with_name("dashboard-data.json"),
         help="Output JSON path (defaults to dashboard-data.json beside this script)",
     )
+    parser.add_argument(
+        "--sebn-file",
+        type=Path,
+        help="Optional SEBN-only workbook used to replace SEBN data with segment rows",
+    )
     args = parser.parse_args()
     if not args.workbook.is_file():
         parser.error(f"Workbook not found: {args.workbook}")
+    if args.sebn_file is not None and not args.sebn_file.is_file():
+        parser.error(f"SEBN workbook not found: {args.sebn_file}")
     payload = build_payload(args.workbook)
+    if args.sebn_file is not None:
+        replace_sebn_data(payload, args.sebn_file)
     args.output.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
     included = sum(
         sheet["status"] in {"loaded", "included-placeholder"}

@@ -78,7 +78,7 @@
       }
       .filters {
         display: grid;
-        grid-template-columns: repeat(6, 1fr) auto;
+        grid-template-columns: repeat(7, 1fr) auto;
         gap: 10px;
         background: #fff;
         padding: 14px;
@@ -749,13 +749,13 @@
       </div>
       <div class="filters">
         <div class="f">
-          <label>Year</label
+          <label for="year">Year</label
           ><select id="year">
             <option>All Years</option>
           </select>
         </div>
         <div class="f">
-          <label>Quarter / Half Yearly</label
+          <label for="q">Quarter / Half Yearly</label
           ><select id="q">
             <option>All Periods</option>
             <option>Q1</option>
@@ -767,25 +767,31 @@
           </select>
         </div>
         <div class="f">
-          <label>Month</label
+          <label for="m">Month</label
           ><select id="m">
             <option>All Months</option>
           </select>
         </div>
         <div class="f">
-          <label>Region</label
+          <label for="r">Region</label
           ><select id="r">
             <option>All Regions</option>
           </select>
         </div>
         <div class="f">
-          <label>Country</label
+          <label for="segment">Language</label
+          ><select id="segment">
+            <option>All Languages</option>
+          </select>
+        </div>
+        <div class="f">
+          <label for="country">Country</label
           ><select id="country">
             <option>All Countries</option>
           </select>
         </div>
         <div class="f">
-          <label>Product</label
+          <label for="p">Product</label
           ><select id="p">
             <option>All Products</option>
             <option>Mobile</option>
@@ -919,6 +925,14 @@
           <div class="sub">Marketable contacts by region</div>
           <div id="audienceRegion" class="chart"></div>
         </div>
+        <div class="card" style="margin-top: 14px">
+          <div class="title">SEBN Marketable Audience by Language</div>
+          <div class="sub">
+            Compare language segments; this chart shows all segments regardless
+            of the Language filter.
+          </div>
+          <div id="audienceLanguage" class="chart"></div>
+        </div>
       </section>
       <section class="section" id="campaigns">
         <div class="grid charts" style="margin-top: 14px">
@@ -935,6 +949,14 @@
           </div>
         </div>
         <div class="card" style="margin-top: 14px">
+          <div class="title">Campaign CTR Year-over-Year</div>
+          <div class="sub" id="campaignYoYSub">
+            Delivered-based monthly CTR by fiscal year; select All Years to
+            compare.
+          </div>
+          <div id="campaignYoYGraph" class="chart"></div>
+        </div>
+        <div class="card" style="margin-top: 14px">
           <div class="title">Campaign Detail</div>
           <div class="table-wrap">
             <table>
@@ -944,6 +966,7 @@
                   <th>Region</th>
                   <th>Country</th>
                   <th>Month</th>
+                  <th>Sent Date</th>
                   <th>Type</th>
                   <th>Sent</th>
                   <th>Delivered</th>
@@ -1034,6 +1057,23 @@
           "Non Standard",
           "Blank",
         ];
+        const LANGUAGE_SEGMENT_ORDER = [
+          "BEFR",
+          "BENL",
+          "NLNL",
+          "Other",
+          "Blank",
+        ];
+        const CAMPAIGN_YEAR_COLORS = new Map([
+          ["FY25", "#1267e8"],
+          ["FY26", "#f5a623"],
+        ]);
+        const CAMPAIGN_FALLBACK_COLORS = [
+          "#16a36a",
+          "#7c4dff",
+          "#dc4c64",
+          "#00a6a6",
+        ];
         const EMPLOYEE_CATEGORY_ALIASES = new Map([
           ["50-99", "50~99"],
           ["50-199", "50~199"],
@@ -1072,11 +1112,22 @@
         const TEMPORARILY_HIDDEN_PERIODS = new Map([
           ["FY26", new Set(M.slice(0, 9))],
         ]);
-        function isTemporarilyHidden(row) {
+        function isTemporarilyHidden(row, includeCampaignPeriods = false) {
+          if ($("r").value === "SEBN") return false;
           const hiddenMonths = TEMPORARILY_HIDDEN_PERIODS.get(row.year);
-          return hiddenMonths
-            ? hiddenMonths.has(row.m ?? row.month)
-            : false;
+          if (!hiddenMonths || !hiddenMonths.has(row.m ?? row.month)) {
+            return false;
+          }
+          return !(
+            includeCampaignPeriods &&
+            $("campaigns").classList.contains("active")
+          );
+        }
+        function segmentMatches(row, preserveSegments = false) {
+          const selectedSegment = $("segment").value;
+          return selectedSegment === "All Languages"
+            ? preserveSegments || !row.segment
+            : row.segment === selectedSegment;
         }
         function visibleRows(rows) {
           return rows.filter((row) => !isTemporarilyHidden(row));
@@ -1088,7 +1139,9 @@
         }
         function populateMonthFilter() {
           const selectedMonth = $("m").value,
-            hiddenMonths = $("campaigns").classList.contains("active")
+            hiddenMonths =
+              $("r").value === "SEBN" ||
+              $("campaigns").classList.contains("active")
               ? null
               : TEMPORARILY_HIDDEN_PERIODS.get($("year").value);
           $("m").replaceChildren(new Option("All Months", "All Months"));
@@ -1102,10 +1155,17 @@
           return $("m").value !== selectedMonth;
         }
         function chartMonths() {
-          const hiddenMonths = TEMPORARILY_HIDDEN_PERIODS.get(
-            $("year").value,
+          const hiddenMonths =
+            $("r").value === "SEBN" ||
+            $("campaigns").classList.contains("active")
+              ? null
+              : TEMPORARILY_HIDDEN_PERIODS.get($("year").value);
+          return M.filter(
+            (month) =>
+              (!hiddenMonths || !hiddenMonths.has(month)) &&
+              ($("m").value === "All Months" || $("m").value === month) &&
+              quarterMatches(quarterForMonth(month)),
           );
-          return M.filter((month) => !hiddenMonths || !hiddenMonths.has(month));
         }
         populateMonthFilter();
         const currentDate = new Date(),
@@ -1175,6 +1235,8 @@
                   ($("year").value === "All Years" ||
                     x.year === $("year").value) &&
                   ($("r").value === "All Regions" || x.r === $("r").value) &&
+                  !isTemporarilyHidden(x) &&
+                  segmentMatches(x) &&
                   (!includePeriod ||
                     (($("m").value === "All Months" || x.m === $("m").value) &&
                       quarterMatches(x.q))) &&
@@ -1200,18 +1262,27 @@
           },
           sum = (key, rows = scope()) =>
             rows.reduce((total, row) => total + (row[key] ?? 0), 0),
-          selectedRows = (rows, includePeriod = true) => {
+          selectedRows = (
+            rows,
+            includePeriod = true,
+            preserveSegments = false,
+            includeCampaignPeriods = false,
+            ignoreSegment = false,
+          ) => {
             const selectedCountry = $("country").value,
               hasCountryTotals = rows.some((row) => row.country === null);
             return rows.filter(
               (x) =>
                 ($("year").value === "All Years" ||
                   x.year === $("year").value) &&
-                ($("r").value === "All Regions" || x.region === $("r").value) &&
+                ($("r").value === "All Regions" ||
+                  (x.region ?? x.r) === $("r").value) &&
+                !isTemporarilyHidden(x, includeCampaignPeriods) &&
+                (ignoreSegment || segmentMatches(x, preserveSegments)) &&
                 (!includePeriod ||
                   (($("m").value === "All Months" ||
-                    x.month === $("m").value) &&
-                    quarterMatches(x.quarter))) &&
+                    (x.month ?? x.m) === $("m").value) &&
+                    quarterMatches(x.quarter ?? x.q))) &&
                 (selectedCountry === "All Countries"
                   ? !hasCountryTotals || x.country === null
                   : x.country === selectedCountry),
@@ -1239,18 +1310,45 @@
             select.add(new Option(value, value));
           });
         }
-        function refreshCountryFilter() {
-          const currentCountry = $("country").value,
-            selectedRegion = $("r").value,
+        function refreshLanguageFilter() {
+          const currentLanguage = $("segment").value,
             rows = [
               ...data,
               ...estoreData,
               ...Object.values(engagementData).flat(),
               ...Object.values(marketableBreakdownData).flat(),
               ...Object.values(audienceData).flat(),
-              ...campaignRowsForActiveTab(),
+              ...campaignsData,
               ...formsData,
             ],
+            languages =
+              $("r").value === "SEBN"
+                ? rows
+                    .filter((row) => (row.r ?? row.region) === "SEBN")
+                    .map((row) => row.segment)
+                    .filter(Boolean)
+                    .map(String)
+                    .sort((a, b) => a.localeCompare(b, "en-GB"))
+                : [];
+          populateFilter("segment", "All Languages", languages);
+          if (languages.includes(currentLanguage)) {
+            $("segment").value = currentLanguage;
+          }
+        }
+        function refreshCountryFilter() {
+          const currentCountry = $("country").value,
+            selectedRegion = $("r").value,
+            rows = [
+              ...visibleRows(data),
+              ...visibleRows(estoreData),
+              ...visibleRows(Object.values(engagementData).flat()),
+              ...visibleRows(
+                Object.values(marketableBreakdownData).flat(),
+              ),
+              ...visibleRows(Object.values(audienceData).flat()),
+              ...campaignRowsForActiveTab(),
+              ...visibleRows(formsData),
+            ].filter((row) => segmentMatches(row, true)),
             countries = [
               ...new Set(
                 rows
@@ -1321,8 +1419,8 @@
             X = (i) =>
               p + (i * (W - 2 * p)) / Math.max(months.length - 1, 1),
             Y = (v) => H - p - (v / mx) * (H - 2 * p),
-            z = `<svg viewBox="0 0 ${W} 245" role="img" aria-label="Monthly trend: ${sets.map((set) => escapeHtml(set.label)).join(", ")}"><desc>Month and quarter filters do not apply to trends. Gaps indicate data unavailable for the selected filters. Known zero values appear on the baseline.</desc>`;
-          z += `<text x="${W - p}" y="16" text-anchor="end" font-size="9" fill="#718098">Month/Quarter filters off; gap = no data</text>`;
+            z = `<svg viewBox="0 0 ${W} 245" role="img" aria-label="Monthly trend: ${sets.map((set) => escapeHtml(set.label)).join(", ")}"><desc>Trends show the selected month or quarter. Gaps indicate data unavailable for the selected filters. Known zero values appear on the baseline.</desc>`;
+          z += `<text x="${W - p}" y="16" text-anchor="end" font-size="9" fill="#718098">Selected period; gap = no data</text>`;
           months.forEach(
             (m, i) =>
               (z += `<text x="${X(i)}" y="205" text-anchor="middle" font-size="8" fill="#718098">${m.slice(0, 3)}</text>`),
@@ -1386,8 +1484,8 @@
             : "Not available";
         }
         function campaignClickThroughRate(row) {
-          return row.sent && typeof row.clicks === "number"
-            ? (row.clicks / row.sent) * 100
+          return row.delivered && typeof row.clicks === "number"
+            ? (row.clicks / row.delivered) * 100
             : null;
         }
         function unavailable(id, message) {
@@ -1428,6 +1526,51 @@
           }
           bars(elementId, entries);
         }
+        function renderAudienceLanguageComparison() {
+          if ($("r").value !== "SEBN") {
+            unavailable(
+              "audienceLanguage",
+              "Choose SEBN to compare language segments.",
+            );
+            return;
+          }
+          const rows = selectedRows(
+              data.filter((row) => row.segment),
+              true,
+              false,
+              false,
+              true,
+            ),
+            segments = [
+              ...new Set(rows.map((row) => String(row.segment))),
+            ].sort((a, b) => {
+              const aIndex = LANGUAGE_SEGMENT_ORDER.indexOf(a),
+                bIndex = LANGUAGE_SEGMENT_ORDER.indexOf(b);
+              if (aIndex === -1 && bIndex === -1) {
+                return a.localeCompare(b, "en-GB");
+              }
+              if (aIndex === -1) return 1;
+              if (bIndex === -1) return -1;
+              return aIndex - bIndex;
+            }),
+            entries = segments
+              .map((segment) => [
+                segment,
+                sumAvailable(
+                  rows.filter((row) => String(row.segment) === segment),
+                  (row) => metricValue(row, "market"),
+                ),
+              ])
+              .filter(([, value]) => value !== null);
+          if (!entries.length) {
+            unavailable(
+              "audienceLanguage",
+              "No language-segment audience data for this filter.",
+            );
+            return;
+          }
+          bars("audienceLanguage", entries);
+        }
         async function loadDashboardData() {
           const status = $("dataStatus");
           try {
@@ -1466,31 +1609,29 @@
                 "dashboard-data.json has an invalid data structure.",
               );
             }
-            data = visibleRows(payload.records);
-            estoreData = visibleRows(payload.estore);
+            data = payload.records;
+            estoreData = payload.estore;
             availableEstoreMetrics = new Set(payload.estoreMetrics);
             engagementData = {
-              engaged: visibleRows(payload.engagement.engaged),
-              touched: visibleRows(payload.engagement.touched),
+              engaged: payload.engagement.engaged,
+              touched: payload.engagement.touched,
             };
             availableEngagementMetrics = new Set(payload.engagementMetrics);
             marketableBreakdownData = {
-              i4b: visibleRows(payload.marketableBreakdown.i4b),
-              withoutI4B: visibleRows(
-                payload.marketableBreakdown.withoutI4B,
-              ),
-              nonEstore: visibleRows(payload.marketableBreakdown.nonEstore),
+              i4b: payload.marketableBreakdown.i4b,
+              withoutI4B: payload.marketableBreakdown.withoutI4B,
+              nonEstore: payload.marketableBreakdown.nonEstore,
             };
             availableMarketableBreakdownMetrics = new Set(
               payload.marketableBreakdownMetrics,
             );
             audienceData = Object.fromEntries(
               Object.entries(payload.audienceDimensions).map(
-                ([dimension, rows]) => [dimension, visibleRows(rows)],
+                ([dimension, rows]) => [dimension, rows],
               ),
             );
             campaignsData = payload.campaigns;
-            formsData = visibleRows(payload.forms);
+            formsData = payload.forms;
             availableMetrics = new Set(payload.metrics);
             populateFilter(
               "year",
@@ -1515,6 +1656,7 @@
               "All Regions",
               data.map((record) => record.r),
             );
+            refreshLanguageFilter();
             refreshCountryFilter();
             const includedSheets = payload.sheetAudit.filter(
                 (sheet) =>
@@ -1526,7 +1668,7 @@
                   sheet.status !== "loaded" &&
                   sheet.status !== "included-placeholder",
               );
-            status.textContent = `Loaded ${data.filter((row) => row.country === null).length} metric region-period totals, ${estoreData.filter((row) => row.country === null).length} eStore region-period totals, ${engagementData.engaged.filter((row) => row.country === null).length} engaged-contact region-period totals, ${engagementData.touched.filter((row) => row.country === null).length} touched-contact region-period totals, ${marketableBreakdownData.i4b.filter((row) => row.country === null).length} I4B region-period totals, ${marketableBreakdownData.withoutI4B.filter((row) => row.country === null).length} without-I4B region-period totals, ${marketableBreakdownData.nonEstore.filter((row) => row.country === null).length} non-eStore region-period totals, ${campaignsData.length} campaigns, ${formsData.length} forms, and ${Object.values(audienceData).reduce((total, rows) => total + rows.filter((row) => row.country === null).length, 0)} audience region-period totals. NA, N/A, and Blank cells are ignored, not counted as zero. ${payload.missingDatabaseRows} database region-periods have no numeric total. ${includedSheets.length} of ${payload.sheetAudit.length} sheets are included; ${excludedSheets.length} blank or unmapped sheets are excluded.`;
+            status.textContent = `Loaded ${data.filter((row) => row.country === null && !row.segment).length} metric region-period totals, ${estoreData.filter((row) => row.country === null && !row.segment).length} eStore region-period totals, ${engagementData.engaged.filter((row) => row.country === null && !row.segment).length} engaged-contact region-period totals, ${engagementData.touched.filter((row) => row.country === null && !row.segment).length} touched-contact region-period totals, ${marketableBreakdownData.i4b.filter((row) => row.country === null && !row.segment).length} I4B region-period totals, ${marketableBreakdownData.withoutI4B.filter((row) => row.country === null && !row.segment).length} without-I4B region-period totals, ${marketableBreakdownData.nonEstore.filter((row) => row.country === null && !row.segment).length} non-eStore region-period totals, ${campaignsData.length} campaigns, ${formsData.length} forms, and ${Object.values(audienceData).reduce((total, rows) => total + rows.filter((row) => row.country === null && !row.segment).length, 0)} audience region-period totals. NA, N/A, and Blank cells are ignored, not counted as zero. ${payload.missingDatabaseRows} database region-periods have no numeric total. ${includedSheets.length} of ${payload.sheetAudit.length} sheets are included; ${excludedSheets.length} sheets are excluded.`;
             status.title = payload.sheetAudit
               .filter((sheet) => sheet.status !== "loaded")
               .map(
@@ -1534,9 +1676,11 @@
                   `${sheet.name}: ${sheet.status === "included-placeholder" ? "included; values repeat across rows" : sheet.status}`,
               )
               .join("\n");
+            status.style.display = "block";
             render();
           } catch (error) {
             status.setAttribute("role", "alert");
+            status.style.display = "block";
             status.textContent = `Dashboard data could not be loaded: ${error.message} Serve index.html and dashboard-data.json from the same web location.`;
           }
         }
@@ -1577,10 +1721,17 @@
             ),
             scopedEstore = selectedRows(estoreData),
             scopedEstoreTrend = selectedRows(estoreData, false),
-            campaignRows = selectedRows(campaignRowsForActiveTab()),
+            campaignRows = selectedRows(
+              campaignRowsForActiveTab(),
+              true,
+              true,
+              true,
+            ),
             campaignTrendRows = selectedRows(
               campaignRowsForActiveTab(),
               false,
+              true,
+              true,
             ),
             formRows = selectedRows(formsData),
             formTrendRows = selectedRows(formsData, false),
@@ -1703,8 +1854,8 @@
                 ? (uniqueOpens / delivered) * 100
                 : null,
             campaignCtr =
-              campaignSent && clicks !== null
-                ? (clicks / campaignSent) * 100
+              delivered && clicks !== null
+                ? (clicks / delivered) * 100
                 : null;
           $("campaignSnap").innerHTML = [
             ["Campaigns", campaignRows.length],
@@ -2016,6 +2167,7 @@
           renderAudienceDimension("industry", "industry");
           renderAudienceDimension("employees", "employees");
           renderAudienceDimension("sources", "sources");
+          renderAudienceLanguageComparison();
           if (scoped.length) {
             const marketableByRegion = new Map();
             scoped.forEach((row) => {
@@ -2038,7 +2190,8 @@
               "No marketable data for this filter.",
             );
           }
-          const monthlyCampaigns = M.map((month) =>
+          const trendMonths = chartMonths(),
+            monthlyCampaigns = trendMonths.map((month) =>
               campaignTrendRows.filter((row) => row.month === month),
             ),
             campaignOpen = monthlyCampaigns.map((rows) => {
@@ -2055,10 +2208,10 @@
                 : null;
             }),
             campaignCtrByMonth = monthlyCampaigns.map((rows) => {
-              const sentTotal = sumAvailable(rows, (row) => row.sent),
+              const deliveredTotal = sumAvailable(rows, (row) => row.delivered),
                 clicksTotal = sumAvailable(rows, (row) => row.clicks);
-              return sentTotal && clicksTotal !== null
-                ? (clicksTotal / sentTotal) * 100
+              return deliveredTotal && clicksTotal !== null
+                ? (clicksTotal / deliveredTotal) * 100
                 : null;
             });
           const hasCampaignOpenData = campaignTrendRows.some(
@@ -2084,7 +2237,61 @@
               c: "#f5a623",
               format: "percent",
             },
-          ], M);
+          ], trendMonths);
+          const campaignYears = [
+              ...new Set(campaignTrendRows.map((row) => row.year)),
+            ].sort(
+              (a, b) =>
+                Number(String(a).replace(/\D/g, "")) -
+                Number(String(b).replace(/\D/g, "")),
+            ),
+            campaignCtrSets = campaignYears
+              .map((year, index) => {
+                const values = trendMonths.map((month) => {
+                  const rows = campaignTrendRows.filter(
+                    (row) => row.year === year && row.month === month,
+                  );
+                  const ctrRows = rows.filter(
+                    (row) =>
+                      typeof row.delivered === "number" &&
+                      Number.isFinite(row.delivered) &&
+                      row.delivered > 0 &&
+                      typeof row.clicks === "number" &&
+                      Number.isFinite(row.clicks),
+                  );
+                  const delivered = sumAvailable(
+                      ctrRows,
+                      (row) => row.delivered,
+                    ),
+                    clicks = sumAvailable(ctrRows, (row) => row.clicks);
+                  return delivered && clicks !== null
+                    ? (clicks / delivered) * 100
+                    : null;
+                });
+                return {
+                  label: `${year} CTR`,
+                  v: values,
+                  c:
+                    CAMPAIGN_YEAR_COLORS.get(year) ??
+                    CAMPAIGN_FALLBACK_COLORS[
+                      index % CAMPAIGN_FALLBACK_COLORS.length
+                    ],
+                  format: "percent",
+                };
+              })
+              .filter((set) => set.v.some((value) => value !== null));
+          $("campaignYoYSub").textContent =
+            campaignCtrSets.length > 1
+              ? "Delivered-based monthly CTR; each line is a fiscal year."
+              : "Delivered-based monthly CTR for the selected year.";
+          if (campaignCtrSets.length) {
+            lineMulti("campaignYoYGraph", campaignCtrSets, trendMonths);
+          } else {
+            unavailable(
+              "campaignYoYGraph",
+              "No campaign CTR data for this filter.",
+            );
+          }
           bars(
             "campaignMix",
             [...new Set(campaignRows.map((row) => row.type))].map((type) => [
@@ -2169,7 +2376,7 @@
             )
             .map((row) => {
               const ctr = campaignClickThroughRate(row);
-              return `<tr><td>${escapeHtml(row.campaign)}</td><td>${escapeHtml(row.region)}</td><td>${escapeHtml(row.country === "All" ? "All Countries" : (row.country ?? "Not available"))}</td><td>${escapeHtml(row.month)}</td><td>${escapeHtml(row.type)}</td><td>${displayAvailable(row.sent)}</td><td>${displayAvailable(row.delivered)}</td><td>${displayAvailable(row.clicks)}</td><td>${displayAvailable(row.uniqueClicks)}</td><td>${ctr === null ? "Not available" : ctr.toFixed(1) + "%"}</td></tr>`;
+              return `<tr><td>${escapeHtml(row.campaign)}</td><td>${escapeHtml(row.region)}</td><td>${escapeHtml(row.country === "All" ? "All Countries" : (row.country ?? "Not available"))}</td><td>${escapeHtml(row.month)}</td><td>${escapeHtml(row.sentOn ?? "Not available")}</td><td>${escapeHtml(row.type)}</td><td>${displayAvailable(row.sent)}</td><td>${displayAvailable(row.delivered)}</td><td>${displayAvailable(row.clicks)}</td><td>${displayAvailable(row.uniqueClicks)}</td><td>${ctr === null ? "Not available" : ctr.toFixed(1) + "%"}</td></tr>`;
             });
           window.__formRows = formRows
             .filter(
@@ -2247,7 +2454,10 @@
         document.querySelectorAll("select").forEach(
           (x) =>
             (x.onchange = (event) => {
-              if (event.target.id === "year") {
+              if (
+                event.target.id === "year" ||
+                event.target.id === "r"
+              ) {
                 if (populateMonthFilter()) {
                   $("q").value = quarterForMonth($("m").value);
                 }
@@ -2256,7 +2466,11 @@
               } else if (event.target.id === "q") {
                 $("m").value = "All Months";
               }
-              if (event.target.id === "r") refreshCountryFilter();
+              if (event.target.id === "r") {
+                refreshLanguageFilter();
+                refreshCountryFilter();
+              }
+              if (event.target.id === "segment") refreshCountryFilter();
               resetTablePages();
               render();
             }),
@@ -2279,12 +2493,14 @@
         );
         $("reset").onclick = () => {
           $("year").value = defaultYear;
+          $("r").value = "All Regions";
+          $("segment").value = "All Languages";
+          $("country").value = "All Countries";
+          $("p").value = "All Products";
+          refreshLanguageFilter();
           populateMonthFilter();
           $("m").value = M[previousMonthIndex];
           $("q").value = quarterForMonth($("m").value);
-          $("r").value = "All Regions";
-          $("country").value = "All Countries";
-          $("p").value = "All Products";
           refreshCountryFilter();
           resetTablePages();
           render();
