@@ -78,10 +78,10 @@ delivered-based CTR by fiscal year; select `All Years` to see separate FY25
 and FY26 lines. Region and language filters apply to this comparison. The SEBN
 source has no unique-open counts, so the existing campaign performance trend
 does not show an Open Rate line for SEBN.
-The Audience Dimensions tab includes a side-by-side SEBN marketable-audience
-comparison by language segment. It includes all available segments regardless
-of the selected Language filter; other filters still apply where the source
-provides matching data.
+The Audience Dimensions tab shows the SEBN marketable-audience comparison by
+language segment only when Region is set to SEBN. It includes all available
+segments regardless of the selected Language filter; other filters still apply
+where the source provides matching data.
 
 Serve the dashboard from a web server; opening `index.html` directly from disk
 does not allow the browser to fetch its adjacent JSON file. Keep the hosting

@@ -144,6 +144,9 @@
       .section.active {
         display: block;
       }
+      #audienceLanguageCard[hidden] {
+        display: none;
+      }
       .grid {
         display: grid;
         gap: 14px;
@@ -925,7 +928,12 @@
           <div class="sub">Marketable contacts by region</div>
           <div id="audienceRegion" class="chart"></div>
         </div>
-        <div class="card" style="margin-top: 14px">
+        <div
+          id="audienceLanguageCard"
+          class="card"
+          style="margin-top: 14px"
+          hidden
+        >
           <div class="title">SEBN Marketable Audience by Language</div>
           <div class="sub">
             Compare language segments; this chart shows all segments regardless
@@ -1527,13 +1535,12 @@
           bars(elementId, entries);
         }
         function renderAudienceLanguageComparison() {
+          const card = $("audienceLanguageCard");
           if ($("r").value !== "SEBN") {
-            unavailable(
-              "audienceLanguage",
-              "Choose SEBN to compare language segments.",
-            );
+            card.hidden = true;
             return;
           }
+          card.hidden = false;
           const rows = selectedRows(
               data.filter((row) => row.segment),
               true,
