@@ -1122,18 +1122,34 @@
           $ = (x) => document.getElementById(x),
           fmt = (x) => Math.round(x).toLocaleString("en-GB");
         const TEMPORARILY_HIDDEN_PERIODS = new Map([
+          ["FY25", new Set(M.slice(0, 9))],
           ["FY26", new Set(M.slice(0, 9))],
         ]);
-        function isTemporarilyHidden(row, includeCampaignPeriods = false) {
+        function hiddenMonthsForSelection() {
+          if ($("r").value === "SEBN") return null;
+          const years =
+            $("year").value === "All Years"
+              ? [...TEMPORARILY_HIDDEN_PERIODS.keys()]
+              : [$("year").value];
+          const hiddenSets = years
+            .map((year) => TEMPORARILY_HIDDEN_PERIODS.get(year))
+            .filter(Boolean);
+          if (!hiddenSets.length) return null;
+          return new Set(
+            M.filter((month) =>
+              hiddenSets.every((months) => months.has(month)),
+            ),
+          );
+        }
+        function isTemporarilyHidden(row) {
           if ($("r").value === "SEBN") return false;
           const hiddenMonths = TEMPORARILY_HIDDEN_PERIODS.get(row.year);
-          if (!hiddenMonths || !hiddenMonths.has(row.m ?? row.month)) {
-            return false;
-          }
-          return !(
-            includeCampaignPeriods &&
-            $("campaigns").classList.contains("active")
+          return Boolean(
+            hiddenMonths && hiddenMonths.has(row.m ?? row.month),
           );
+        }
+        function visibleRows(rows) {
+          return rows.filter((row) => !isTemporarilyHidden(row));
         }
         function segmentMatches(row, preserveSegments = false) {
           const selectedSegment = $("segment").value;
@@ -1141,25 +1157,13 @@
             ? preserveSegments || !row.segment
             : row.segment === selectedSegment;
         }
-        function visibleRows(rows) {
-          return rows.filter((row) => !isTemporarilyHidden(row));
-        }
-        function campaignRowsForActiveTab() {
-          return $("campaigns").classList.contains("active")
-            ? campaignsData
-            : visibleRows(campaignsData);
-        }
         function populateMonthFilter() {
           const selectedMonth = $("m").value,
-            hiddenMonths =
-              $("r").value === "SEBN" ||
-              $("campaigns").classList.contains("active")
-              ? null
-              : TEMPORARILY_HIDDEN_PERIODS.get($("year").value);
+            hiddenMonths = hiddenMonthsForSelection();
           $("m").replaceChildren(new Option("All Months", "All Months"));
-          M.filter((month) => !hiddenMonths || !hiddenMonths.has(month)).forEach(
-            (month) => $("m").add(new Option(month, month)),
-          );
+          M.filter(
+            (month) => !hiddenMonths || !hiddenMonths.has(month),
+          ).forEach((month) => $("m").add(new Option(month, month)));
           const monthIsAvailable = [...$("m").options].some(
             (option) => option.value === selectedMonth,
           );
@@ -1167,11 +1171,7 @@
           return $("m").value !== selectedMonth;
         }
         function chartMonths() {
-          const hiddenMonths =
-            $("r").value === "SEBN" ||
-            $("campaigns").classList.contains("active")
-              ? null
-              : TEMPORARILY_HIDDEN_PERIODS.get($("year").value);
+          const hiddenMonths = hiddenMonthsForSelection();
           return M.filter(
             (month) =>
               (!hiddenMonths || !hiddenMonths.has(month)) &&
@@ -1278,7 +1278,6 @@
             rows,
             includePeriod = true,
             preserveSegments = false,
-            includeCampaignPeriods = false,
             ignoreSegment = false,
           ) => {
             const selectedCountry = $("country").value,
@@ -1289,7 +1288,7 @@
                   x.year === $("year").value) &&
                 ($("r").value === "All Regions" ||
                   (x.region ?? x.r) === $("r").value) &&
-                !isTemporarilyHidden(x, includeCampaignPeriods) &&
+                !isTemporarilyHidden(x) &&
                 (ignoreSegment || segmentMatches(x, preserveSegments)) &&
                 (!includePeriod ||
                   (($("m").value === "All Months" ||
@@ -1354,11 +1353,9 @@
               ...visibleRows(data),
               ...visibleRows(estoreData),
               ...visibleRows(Object.values(engagementData).flat()),
-              ...visibleRows(
-                Object.values(marketableBreakdownData).flat(),
-              ),
+              ...visibleRows(Object.values(marketableBreakdownData).flat()),
               ...visibleRows(Object.values(audienceData).flat()),
-              ...campaignRowsForActiveTab(),
+              ...visibleRows(campaignsData),
               ...visibleRows(formsData),
             ].filter((row) => segmentMatches(row, true)),
             countries = [
@@ -1549,7 +1546,6 @@
               data.filter((row) => row.segment),
               true,
               false,
-              false,
               true,
             ),
             segments = [
@@ -1733,15 +1729,13 @@
             scopedEstore = selectedRows(estoreData),
             scopedEstoreTrend = selectedRows(estoreData, false),
             campaignRows = selectedRows(
-              campaignRowsForActiveTab(),
-              true,
+              campaignsData,
               true,
               true,
             ),
             campaignTrendRows = selectedRows(
-              campaignRowsForActiveTab(),
+              campaignsData,
               false,
-              true,
               true,
             ),
             formRows = selectedRows(formsData),

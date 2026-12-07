@@ -68,14 +68,11 @@ audience dimensions.
 Supplying `--sebn-file` replaces the main workbook's SEBN records throughout
 the dashboard; other regions remain sourced from the main workbook.
 
-FY26 data for January through September is temporarily hidden outside the
-Campaigns tab, where those periods remain available for campaign analysis.
-When Region is set to SEBN, all months are available for FY25 and FY26 across
-the dashboard. The source JSON remains unchanged; the display restriction is
-configured by `TEMPORARILY_HIDDEN_PERIODS` in `index.html`.
-Month and Quarter/Half Year selections also limit monthly trend charts to the
-selected period. Selecting a month shows that month's point; selecting a
-quarter or half year shows the months in that period.
+For non-SEBN Region selections, January through September in FY25 and FY26
+(Jan'25–Sep'26) are hidden across the dashboard, including Campaigns. When
+Region is SEBN, all available months are shown. This is display-only; the source
+JSON is unchanged. Month and Quarter/Half Year selections also limit monthly
+trend charts to the selected period.
 On the Campaigns tab, the Campaign CTR Year-over-Year chart compares
 delivered-based CTR by fiscal year; select `All Years` to see separate FY25
 and FY26 lines. Region and language filters apply to this comparison. The SEBN
