@@ -1171,6 +1171,9 @@
           return $("m").value !== selectedMonth;
         }
         function chartMonths() {
+          if (periodMonthAuto) {
+            return resolvedPeriodMonth ? [resolvedPeriodMonth] : [];
+          }
           const hiddenMonths = hiddenMonthsForSelection();
           return M.filter(
             (month) =>
@@ -1201,7 +1204,20 @@
             ? "All Periods"
             : `Q${Math.floor(monthIndex / 3) + 1}`;
         };
+        const monthsForPeriod = (period) => {
+          const quarterMonths = {
+            Q1: M.slice(0, 3),
+            Q2: M.slice(3, 6),
+            Q3: M.slice(6, 9),
+            Q4: M.slice(9, 12),
+            H1: M.slice(0, 6),
+            H2: M.slice(6, 12),
+          };
+          return quarterMonths[period] || [];
+        };
         $("q").value = quarterForMonth($("m").value);
+        let periodMonthAuto = false,
+          resolvedPeriodMonth = null;
         let data = [],
           estoreData = [],
           availableEstoreMetrics = new Set(),
@@ -1238,6 +1254,57 @@
             if (productIndex === -1) return row.value ?? null;
             return row.products?.[productIndex] ?? null;
           },
+          hasAvailableDataForMonth = (month) => {
+            const selectedCountry = $("country").value,
+              hasCountryTotals = data.some((row) => row.country === null);
+            return data.some(
+              (row) =>
+                row.m === month &&
+                ($("year").value === "All Years" ||
+                  row.year === $("year").value) &&
+                ($("r").value === "All Regions" || row.r === $("r").value) &&
+                !isTemporarilyHidden(row) &&
+                segmentMatches(row) &&
+                (selectedCountry === "All Countries"
+                  ? !hasCountryTotals || row.country === null
+                  : row.country === selectedCountry) &&
+                [
+                  "db",
+                  "market",
+                  "optIn",
+                  "optOut",
+                  "neither",
+                  "newContacts",
+                  "newSubscribers",
+                  "newUnsubscribers",
+                ].some((metric) => {
+                  const value = metricValue(row, metric);
+                  return typeof value === "number" && Number.isFinite(value);
+                }),
+            );
+          },
+          updatePeriodMonthSelection = () => {
+            const period = $("q").value;
+            if (period === "All Periods") {
+              resolvedPeriodMonth = null;
+              $("m").value = "All Months";
+              return;
+            }
+            resolvedPeriodMonth =
+              [...monthsForPeriod(period)].reverse().find(hasAvailableDataForMonth) ??
+              null;
+            $("m").value =
+              resolvedPeriodMonth &&
+              [...$("m").options].some(
+                (option) => option.value === resolvedPeriodMonth,
+              )
+                ? resolvedPeriodMonth
+                : "All Months";
+          },
+          selectedMonthMatches = (month) =>
+            periodMonthAuto
+              ? resolvedPeriodMonth !== null && month === resolvedPeriodMonth
+              : $("m").value === "All Months" || month === $("m").value,
           scope = (includePeriod = true) => {
             const selectedCountry = $("country").value,
               hasCountryTotals = data.some((row) => row.country === null);
@@ -1250,8 +1317,7 @@
                   !isTemporarilyHidden(x) &&
                   segmentMatches(x) &&
                   (!includePeriod ||
-                    (($("m").value === "All Months" || x.m === $("m").value) &&
-                      quarterMatches(x.q))) &&
+                    (selectedMonthMatches(x.m) && quarterMatches(x.q))) &&
                   (selectedCountry === "All Countries"
                     ? !hasCountryTotals || x.country === null
                     : x.country === selectedCountry),
@@ -1291,8 +1357,7 @@
                 !isTemporarilyHidden(x) &&
                 (ignoreSegment || segmentMatches(x, preserveSegments)) &&
                 (!includePeriod ||
-                  (($("m").value === "All Months" ||
-                    (x.month ?? x.m) === $("m").value) &&
+                  (selectedMonthMatches(x.month ?? x.m) &&
                     quarterMatches(x.quarter ?? x.q))) &&
                 (selectedCountry === "All Countries"
                   ? !hasCountryTotals || x.country === null
@@ -2481,18 +2546,29 @@
                 event.target.id === "r"
               ) {
                 if (populateMonthFilter()) {
-                  $("q").value = quarterForMonth($("m").value);
+                  if (!periodMonthAuto) {
+                    $("q").value = quarterForMonth($("m").value);
+                  }
                 }
               } else if (event.target.id === "m") {
+                periodMonthAuto = false;
+                resolvedPeriodMonth = null;
                 $("q").value = quarterForMonth(event.target.value);
               } else if (event.target.id === "q") {
-                $("m").value = "All Months";
+                periodMonthAuto = true;
+                updatePeriodMonthSelection();
               }
               if (event.target.id === "r") {
                 refreshLanguageFilter();
                 refreshCountryFilter();
               }
               if (event.target.id === "segment") refreshCountryFilter();
+              if (
+                periodMonthAuto &&
+                event.target.id !== "q"
+              ) {
+                updatePeriodMonthSelection();
+              }
               resetTablePages();
               render();
             }),
@@ -2506,14 +2582,19 @@
               b.classList.add("active");
               $(b.dataset.t).classList.add("active");
               if (populateMonthFilter()) {
-                $("q").value = quarterForMonth($("m").value);
+                if (!periodMonthAuto) {
+                  $("q").value = quarterForMonth($("m").value);
+                }
               }
+              if (periodMonthAuto) updatePeriodMonthSelection();
               refreshCountryFilter();
               resetTablePages();
               render();
             }),
         );
         $("reset").onclick = () => {
+          periodMonthAuto = false;
+          resolvedPeriodMonth = null;
           $("year").value = defaultYear;
           $("r").value = "All Regions";
           $("segment").value = "All Languages";
