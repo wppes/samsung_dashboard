@@ -1157,6 +1157,22 @@
             ? preserveSegments || !row.segment
             : row.segment === selectedSegment;
         }
+        function countryMatches(row, hasCountryTotals) {
+          const selectedCountry = $("country").value,
+            rowRegion = row.r ?? row.region,
+            rowCountry = row.country;
+          if (selectedCountry === "All Countries") {
+            return !hasCountryTotals || rowCountry === null;
+          }
+          if (
+            selectedCountry === "Netherlands" &&
+            rowRegion === "SEBN" &&
+            rowCountry === null
+          ) {
+            return true;
+          }
+          return rowCountry === selectedCountry;
+        }
         function populateMonthFilter() {
           const selectedMonth = $("m").value,
             hiddenMonths = hiddenMonthsForSelection();
@@ -1255,33 +1271,38 @@
             return row.products?.[productIndex] ?? null;
           },
           hasAvailableDataForMonth = (month) => {
-            const selectedCountry = $("country").value,
-              hasCountryTotals = data.some((row) => row.country === null);
-            return data.some(
-              (row) =>
-                row.m === month &&
-                ($("year").value === "All Years" ||
-                  row.year === $("year").value) &&
-                ($("r").value === "All Regions" || row.r === $("r").value) &&
-                !isTemporarilyHidden(row) &&
-                segmentMatches(row) &&
-                (selectedCountry === "All Countries"
-                  ? !hasCountryTotals || row.country === null
-                  : row.country === selectedCountry) &&
-                [
-                  "db",
-                  "market",
-                  "optIn",
-                  "optOut",
-                  "neither",
-                  "newContacts",
-                  "newSubscribers",
-                  "newUnsubscribers",
-                ].some((metric) => {
-                  const value = metricValue(row, metric);
-                  return typeof value === "number" && Number.isFinite(value);
-                }),
-            );
+            const rowSets = [
+                data,
+                estoreData,
+                ...Object.values(engagementData),
+                ...Object.values(marketableBreakdownData),
+                ...Object.values(audienceData),
+                campaignsData,
+                formsData,
+              ];
+            return rowSets.some((rows) => {
+              const hasCountryTotals = rows.some(
+                (row) => row.country === null,
+              );
+              return rows.some((row) => {
+                const rowMonth = row.m ?? row.month,
+                  rowRegion = row.r ?? row.region;
+                return (
+                  rowMonth === month &&
+                  ($("year").value === "All Years" ||
+                    row.year === $("year").value) &&
+                  ($("r").value === "All Regions" ||
+                    rowRegion === $("r").value) &&
+                  !isTemporarilyHidden(row) &&
+                  segmentMatches(row, true) &&
+                  countryMatches(row, hasCountryTotals) &&
+                  Object.values(row).some(
+                    (value) =>
+                      typeof value === "number" && Number.isFinite(value),
+                  )
+                );
+              });
+            });
           },
           updatePeriodMonthSelection = () => {
             const period = $("q").value;
@@ -1306,8 +1327,9 @@
               ? resolvedPeriodMonth !== null && month === resolvedPeriodMonth
               : $("m").value === "All Months" || month === $("m").value,
           scope = (includePeriod = true) => {
-            const selectedCountry = $("country").value,
-              hasCountryTotals = data.some((row) => row.country === null);
+            const hasCountryTotals = data.some(
+              (row) => row.country === null,
+            );
             return data
               .filter(
                 (x) =>
@@ -1318,9 +1340,7 @@
                   segmentMatches(x) &&
                   (!includePeriod ||
                     (selectedMonthMatches(x.m) && quarterMatches(x.q))) &&
-                  (selectedCountry === "All Countries"
-                    ? !hasCountryTotals || x.country === null
-                    : x.country === selectedCountry),
+                  countryMatches(x, hasCountryTotals),
               )
               .map((x) => ({
                 ...x,
@@ -1346,8 +1366,9 @@
             preserveSegments = false,
             ignoreSegment = false,
           ) => {
-            const selectedCountry = $("country").value,
-              hasCountryTotals = rows.some((row) => row.country === null);
+            const hasCountryTotals = rows.some(
+              (row) => row.country === null,
+            );
             return rows.filter(
               (x) =>
                 ($("year").value === "All Years" ||
@@ -1359,9 +1380,7 @@
                 (!includePeriod ||
                   (selectedMonthMatches(x.month ?? x.m) &&
                     quarterMatches(x.quarter ?? x.q))) &&
-                (selectedCountry === "All Countries"
-                  ? !hasCountryTotals || x.country === null
-                  : x.country === selectedCountry),
+                countryMatches(x, hasCountryTotals),
             );
           },
           k = (l, v) =>
@@ -1423,25 +1442,35 @@
               ...visibleRows(campaignsData),
               ...visibleRows(formsData),
             ].filter((row) => segmentMatches(row, true)),
-            countries = [
-              ...new Set(
-                rows
-                  .filter((row) => {
-                    const country = String(row.country ?? "")
-                        .trim()
-                        .toLowerCase(),
-                      region = row.region ?? row.r;
-                    return (
-                      country &&
-                      country !== "all" &&
-                      country !== "all countries" &&
-                      (selectedRegion === "All Regions" ||
-                        region === selectedRegion)
-                    );
-                  })
-                  .map((row) => String(row.country).trim()),
-              ),
-            ].sort((a, b) => a.localeCompare(b, "en-GB"));
+            countrySet = new Set(
+              rows
+                .filter((row) => {
+                  const country = String(row.country ?? "")
+                      .trim()
+                      .toLowerCase(),
+                    region = row.region ?? row.r;
+                  return (
+                    country &&
+                    country !== "all" &&
+                    country !== "all countries" &&
+                    (selectedRegion === "All Regions" ||
+                      region === selectedRegion)
+                  );
+                })
+                .map((row) => String(row.country).trim()),
+            );
+          if (
+            (selectedRegion === "All Regions" || selectedRegion === "SEBN") &&
+            rows.some(
+              (row) =>
+                (row.region ?? row.r) === "SEBN" && row.country === null,
+            )
+          ) {
+            countrySet.add("Netherlands");
+          }
+          const countries = [...countrySet].sort((a, b) =>
+            a.localeCompare(b, "en-GB"),
+          );
           populateFilter("country", "All Countries", countries);
           if (countries.includes(currentCountry)) {
             $("country").value = currentCountry;
@@ -2424,9 +2453,19 @@
                     row[metric] !== undefined,
                 )
                 .forEach(([metric, label]) => {
-                  const productValues = row[`${metric}Products`] || [];
+                  const productValues = row[`${metric}Products`] || [],
+                    selectedCountry = $("country").value,
+                    rowRegion = row.r ?? row.region,
+                    countryLabel =
+                      row.country ??
+                      (selectedCountry === "Netherlands" &&
+                      rowRegion === "SEBN"
+                        ? row.segment
+                          ? `Netherlands (${row.segment})`
+                          : "Netherlands (all languages)"
+                        : "All Countries");
                   explorerRows.push(
-                    `<tr><td>${label}</td><td>${escapeHtml(row.q)}</td><td>${escapeHtml(row.m)}</td><td>${escapeHtml(row.r)}</td><td>${escapeHtml(row.country ?? "All Countries")}</td><td>${fmt(row[metric])}</td>${PRODUCTS.map((_, index) => `<td>${productIndex !== -1 && productIndex !== index ? "--" : productValues[index] == null ? "Not available" : fmt(productValues[index])}</td>`).join("")}</tr>`,
+                    `<tr><td>${label}</td><td>${escapeHtml(row.q)}</td><td>${escapeHtml(row.m)}</td><td>${escapeHtml(row.r)}</td><td>${escapeHtml(countryLabel)}</td><td>${fmt(row[metric])}</td>${PRODUCTS.map((_, index) => `<td>${productIndex !== -1 && productIndex !== index ? "--" : productValues[index] == null ? "Not available" : fmt(productValues[index])}</td>`).join("")}</tr>`,
                   );
                 });
             });

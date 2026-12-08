@@ -63,7 +63,10 @@ missing keys and the dashboard data-status note after each refresh.
 The dashboard's Country filter uses country-specific rows where available and
 preserves region totals for the `All Countries` selection. It applies to
 country-bearing metrics, campaign and form details, eStore, engagement, and
-audience dimensions.
+audience dimensions. For Netherlands, SEBN language rows are included in the
+country scope: `All Languages` uses the SEBN aggregate to avoid double
+counting, while a specific language selects its matching segment. Campaign and
+form rows continue to use their explicit Country values.
 
 Supplying `--sebn-file` replaces the main workbook's SEBN records throughout
 the dashboard; other regions remain sourced from the main workbook.
