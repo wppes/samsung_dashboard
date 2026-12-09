@@ -2619,6 +2619,20 @@
         function resetTablePages() {
           Object.values(tablePages).forEach((x) => (x.page = 1));
         }
+        function selectLatestYearWhenAllYears() {
+          if ($("year").value !== "All Years") return;
+          const latestYear = [
+            ...new Set(data.map((row) => row.year)),
+          ].sort(
+            (a, b) =>
+              Number(String(b).replace(/\D/g, "")) -
+              Number(String(a).replace(/\D/g, "")),
+          )[0];
+          if (latestYear) {
+            $("year").value = latestYear;
+            populateMonthFilter();
+          }
+        }
         document.querySelectorAll("select").forEach(
           (x) =>
             (x.onchange = (event) => {
@@ -2632,6 +2646,7 @@
                   }
                 }
               } else if (event.target.id === "m") {
+                selectLatestYearWhenAllYears();
                 if (event.target.value === "All Months") {
                   periodMonthAuto = true;
                   $("q").value = "All Periods";
@@ -2644,6 +2659,7 @@
                   $("q").value = quarterForMonth(event.target.value);
                 }
               } else if (event.target.id === "q") {
+                selectLatestYearWhenAllYears();
                 periodMonthAuto = true;
                 updatePeriodMonthSelection();
               }
