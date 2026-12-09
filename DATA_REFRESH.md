@@ -67,6 +67,10 @@ audience dimensions. For Netherlands, SEBN language rows are included in the
 country scope: `All Languages` uses the SEBN aggregate to avoid double
 counting, while a specific language selects its matching segment. Campaign and
 form rows continue to use their explicit Country values.
+When the Quarter / Half Yearly filter is `All Periods` or the Month filter is
+`All Months`, the dashboard shows the latest available year and month for the
+current filters rather than adding monthly snapshots across years. All-region
+totals still combine regions for that one selected year-month.
 
 Supplying `--sebn-file` replaces the main workbook's SEBN records throughout
 the dashboard; other regions remain sourced from the main workbook.

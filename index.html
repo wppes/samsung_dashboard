@@ -809,6 +809,7 @@
           <button class="ghost" id="reset">Reset</button>
         </div>
       </div>
+      <div class="sub" id="periodSummary" role="status" aria-live="polite"></div>
       <div class="tabs">
         <button class="tab active" data-t="overview">Executive Overview</button
         ><button class="tab" data-t="consent">Consent</button
@@ -1233,6 +1234,7 @@
         };
         $("q").value = quarterForMonth($("m").value);
         let periodMonthAuto = false,
+          resolvedPeriodYear = null,
           resolvedPeriodMonth = null;
         let data = [],
           estoreData = [],
@@ -1270,7 +1272,7 @@
             if (productIndex === -1) return row.value ?? null;
             return row.products?.[productIndex] ?? null;
           },
-          hasAvailableDataForMonth = (month) => {
+          hasAvailableDataForMonth = (year, month) => {
             const rowSets = [
                 data,
                 estoreData,
@@ -1288,9 +1290,8 @@
                 const rowMonth = row.m ?? row.month,
                   rowRegion = row.r ?? row.region;
                 return (
+                  row.year === year &&
                   rowMonth === month &&
-                  ($("year").value === "All Years" ||
-                    row.year === $("year").value) &&
                   ($("r").value === "All Regions" ||
                     rowRegion === $("r").value) &&
                   !isTemporarilyHidden(row) &&
@@ -1305,27 +1306,75 @@
             });
           },
           updatePeriodMonthSelection = () => {
-            const period = $("q").value;
-            if (period === "All Periods") {
-              resolvedPeriodMonth = null;
-              $("m").value = "All Months";
-              return;
+            const period = $("q").value,
+              years = [
+                ...new Set(
+                  data
+                    .map((row) => row.year)
+                    .filter(
+                      (year) =>
+                        $("year").value === "All Years" ||
+                        year === $("year").value,
+                    ),
+                ),
+              ].sort(
+                (a, b) =>
+                  Number(String(b).replace(/\D/g, "")) -
+                  Number(String(a).replace(/\D/g, "")),
+              ),
+              months =
+                period === "All Periods"
+                  ? [...M].reverse()
+                  : [...monthsForPeriod(period)].reverse();
+            resolvedPeriodYear = null;
+            resolvedPeriodMonth = null;
+            for (const year of years) {
+              const month = months.find((candidate) =>
+                hasAvailableDataForMonth(year, candidate),
+              );
+              if (month) {
+                resolvedPeriodYear = year;
+                resolvedPeriodMonth = month;
+                break;
+              }
             }
-            resolvedPeriodMonth =
-              [...monthsForPeriod(period)].reverse().find(hasAvailableDataForMonth) ??
-              null;
-            $("m").value =
-              resolvedPeriodMonth &&
-              [...$("m").options].some(
-                (option) => option.value === resolvedPeriodMonth,
-              )
-                ? resolvedPeriodMonth
-                : "All Months";
+            if (period === "All Periods") {
+              $("m").value = "All Months";
+            } else {
+              $("m").value =
+                resolvedPeriodMonth &&
+                [...$("m").options].some(
+                  (option) => option.value === resolvedPeriodMonth,
+                )
+                  ? resolvedPeriodMonth
+                  : "All Months";
+            }
+            $("periodSummary").textContent =
+              periodMonthAuto && resolvedPeriodYear && resolvedPeriodMonth
+                ? `Showing latest available data: ${resolvedPeriodYear}, ${resolvedPeriodMonth}.`
+                : "";
           },
           selectedMonthMatches = (month) =>
             periodMonthAuto
               ? resolvedPeriodMonth !== null && month === resolvedPeriodMonth
               : $("m").value === "All Months" || month === $("m").value,
+          selectedPeriodMatches = (row, includePeriod) => {
+            const month = row.m ?? row.month,
+              quarter = row.q ?? row.quarter;
+            if (periodMonthAuto) {
+              return (
+                row.year === resolvedPeriodYear &&
+                selectedMonthMatches(month) &&
+                quarterMatches(quarter)
+              );
+            }
+            return (
+              ($("year").value === "All Years" ||
+                row.year === $("year").value) &&
+              (!includePeriod ||
+                (selectedMonthMatches(month) && quarterMatches(quarter)))
+            );
+          },
           scope = (includePeriod = true) => {
             const hasCountryTotals = data.some(
               (row) => row.country === null,
@@ -1333,13 +1382,10 @@
             return data
               .filter(
                 (x) =>
-                  ($("year").value === "All Years" ||
-                    x.year === $("year").value) &&
+                  selectedPeriodMatches(x, includePeriod) &&
                   ($("r").value === "All Regions" || x.r === $("r").value) &&
                   !isTemporarilyHidden(x) &&
                   segmentMatches(x) &&
-                  (!includePeriod ||
-                    (selectedMonthMatches(x.m) && quarterMatches(x.q))) &&
                   countryMatches(x, hasCountryTotals),
               )
               .map((x) => ({
@@ -1371,15 +1417,11 @@
             );
             return rows.filter(
               (x) =>
-                ($("year").value === "All Years" ||
-                  x.year === $("year").value) &&
+                selectedPeriodMatches(x, includePeriod) &&
                 ($("r").value === "All Regions" ||
                   (x.region ?? x.r) === $("r").value) &&
                 !isTemporarilyHidden(x) &&
                 (ignoreSegment || segmentMatches(x, preserveSegments)) &&
-                (!includePeriod ||
-                  (selectedMonthMatches(x.month ?? x.m) &&
-                    quarterMatches(x.quarter ?? x.q))) &&
                 countryMatches(x, hasCountryTotals),
             );
           },
@@ -2590,9 +2632,17 @@
                   }
                 }
               } else if (event.target.id === "m") {
-                periodMonthAuto = false;
-                resolvedPeriodMonth = null;
-                $("q").value = quarterForMonth(event.target.value);
+                if (event.target.value === "All Months") {
+                  periodMonthAuto = true;
+                  $("q").value = "All Periods";
+                  updatePeriodMonthSelection();
+                } else {
+                  periodMonthAuto = false;
+                  resolvedPeriodYear = null;
+                  resolvedPeriodMonth = null;
+                  $("periodSummary").textContent = "";
+                  $("q").value = quarterForMonth(event.target.value);
+                }
               } else if (event.target.id === "q") {
                 periodMonthAuto = true;
                 updatePeriodMonthSelection();
@@ -2633,7 +2683,9 @@
         );
         $("reset").onclick = () => {
           periodMonthAuto = false;
+          resolvedPeriodYear = null;
           resolvedPeriodMonth = null;
+          $("periodSummary").textContent = "";
           $("year").value = defaultYear;
           $("r").value = "All Regions";
           $("segment").value = "All Languages";
