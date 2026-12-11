@@ -1537,20 +1537,77 @@
             .join("");
         }
         function line() {
-          lineMulti("trend", [
-            {
-              label: "Total Database",
-              v: monthly((row) => row.db),
-              c: "#1267e8",
+          const hasCountryTotals = data.some((row) => row.country === null),
+            trendRowsForYear = (year) =>
+              data
+                .filter(
+                  (row) =>
+                    row.year === year &&
+                    ($("r").value === "All Regions" || row.r === $("r").value) &&
+                    segmentMatches(row) &&
+                    countryMatches(row, hasCountryTotals),
+                )
+                .map((row) => ({
+                  ...row,
+                  db: metricValue(row, "db"),
+                  market: metricValue(row, "market"),
+                })),
+            monthlyForYear = (year, metric) => {
+              const rows = trendRowsForYear(year);
+              return M.map((month) =>
+                sumAvailable(
+                  rows.filter((row) => row.m === month),
+                  (row) => row[metric],
+                ),
+              );
             },
-            {
-              label: "Marketable Database",
-              v: monthly((row) => row.market),
-              c: "#16a36a",
-            },
-          ]);
+            sets = [
+              {
+                label: "FY25 Total DB",
+                v: monthlyForYear("FY25", "db"),
+                c: "#1267e8",
+              },
+              {
+                label: "FY26 Total DB",
+                v: monthlyForYear("FY26", "db"),
+                c: "#7c4dff",
+              },
+              {
+                label: "FY25 Marketable",
+                v: monthlyForYear("FY25", "market"),
+                c: "#16a36a",
+              },
+              {
+                label: "FY26 Marketable",
+                v: monthlyForYear("FY26", "market"),
+                c: "#f5a623",
+              },
+            ].filter((set) =>
+              set.v.some(
+                (value) =>
+                  typeof value === "number" && Number.isFinite(value),
+              ),
+            );
+          if (!sets.length) {
+            unavailable(
+              "trend",
+              "No FY25 or FY26 database values for these filters.",
+            );
+            return;
+          }
+          lineMulti(
+            "trend",
+            sets,
+            M,
+            "All months; FY25 vs FY26; gap = no data",
+          );
         }
-        function lineMulti(id, sets, months = chartMonths()) {
+        function lineMulti(
+          id,
+          sets,
+          months = chartMonths(),
+          note = "Selected period; gap = no data",
+        ) {
           const availableValues = sets
               .flatMap((set) => set.v)
               .filter(
@@ -1564,8 +1621,8 @@
             X = (i) =>
               p + (i * (W - 2 * p)) / Math.max(months.length - 1, 1),
             Y = (v) => H - p - (v / mx) * (H - 2 * p),
-            z = `<svg viewBox="0 0 ${W} 245" role="img" aria-label="Monthly trend: ${sets.map((set) => escapeHtml(set.label)).join(", ")}"><desc>Trends show the selected month or quarter. Gaps indicate data unavailable for the selected filters. Known zero values appear on the baseline.</desc>`;
-          z += `<text x="${W - p}" y="16" text-anchor="end" font-size="9" fill="#718098">Selected period; gap = no data</text>`;
+            z = `<svg viewBox="0 0 ${W} 245" role="img" aria-label="Monthly trend: ${sets.map((set) => escapeHtml(set.label)).join(", ")}"><desc>${escapeHtml(note)}. Gaps indicate data unavailable for the selected filters. Known zero values appear on the baseline.</desc>`;
+          z += `<text x="${W - p}" y="16" text-anchor="end" font-size="9" fill="#718098">${escapeHtml(note)}</text>`;
           months.forEach(
             (m, i) =>
               (z += `<text x="${X(i)}" y="205" text-anchor="middle" font-size="8" fill="#718098">${m.slice(0, 3)}</text>`),
@@ -1958,6 +2015,7 @@
             unavailable("products", "No data for this filter.");
             unavailable("trend", "No data for this filter.");
           }
+          line();
           const engagedRows = selectedRows(engagementData.engaged || []);
           const touchedRows = selectedRows(engagementData.touched || []),
             engagementBars = [];
