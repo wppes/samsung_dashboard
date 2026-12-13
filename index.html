@@ -1581,12 +1581,27 @@
             )
             .filter((set) => set.v.some((value) => value !== null));
         }
-        function renderYearComparison(id, sets, emptyMessage) {
-          if (!sets.length) {
+        function visibleTrendYears() {
+          const selected = $("year").value;
+          return selected === "All Years" ? ["FY25", "FY26"] : [selected];
+        }
+        function filterTrendSetsByYear(sets) {
+          const years = visibleTrendYears();
+          return sets.filter((set) =>
+            years.some((year) => set.label.startsWith(`${year} `)),
+          );
+        }
+        function trendYearLabel() {
+          return visibleTrendYears().join(" vs ");
+        }
+       function renderYearComparison(id, sets, emptyMessage) {
+          const visibleSets = filterTrendSetsByYear(sets);
+          if (!visibleSets.length) {
             unavailable(id, emptyMessage);
             return;
           }
-          lineMulti(id, sets, M, "Jan–Dec · FY25 vs FY26 · gap = no data");
+          lineMulti(id, visibleSets, M,
+            `Jan–Dec · ${trendYearLabel()} · gap = no data`);
         }
         function deliveredBasedRate(rows, numerator) {
           const valid = rows.filter(
@@ -1602,7 +1617,7 @@
           const count = sumAvailable(valid, (row) => row[numerator]);
           return delivered && count !== null ? (count / delivered) * 100 : null;
         }
-        function line() {
+       function line() {
           const hasCountryTotals = data.some((row) => row.country === null),
             trendRowsForYear = (year) =>
               data
@@ -1655,18 +1670,16 @@
                   typeof value === "number" && Number.isFinite(value),
               ),
             );
-          if (!sets.length) {
-            unavailable(
-              "trend",
-              "No FY25 or FY26 database values for these filters.",
-            );
+          const visibleSets = filterTrendSetsByYear(sets);
+          if (!visibleSets.length) {
+            unavailable("trend", "No database values for the selected year and filters.");
             return;
           }
           lineMulti(
             "trend",
-            sets,
+            visibleSets,
             M,
-            "All months; FY25 vs FY26; gap = no data",
+            `All months; ${trendYearLabel()}; gap = no data`,
           );
         }
         function lineMulti(
@@ -2364,15 +2377,12 @@
             ].filter((set) => set.v.some((value) => value !== null));
           $("campaignGraphSub").textContent = campaignPerformanceSets.some(
             (set) => set.label.includes("Open Rate"))
-            ? "Jan–Dec · FY25 vs FY26 · Delivered-based Open Rate & CTR · Region, Language and Country filters apply."
-            : "Jan–Dec · FY25 vs FY26 · Delivered-based CTR; Open Rate unavailable · Region, Language and Country filters apply.";
+            ? `Jan–Dec · ${trendYearLabel()} · Delivered-based Open Rate & CTR · Region, Language and Country filters apply.`
+            : `Jan–Dec · ${trendYearLabel()} · Delivered-based CTR; Open Rate unavailable · Region, Language and Country filters apply.`;
           renderYearComparison("campaignGraph", campaignPerformanceSets,
             "No FY25 or FY26 campaign rate data for these filters.");
-          // Campaign CTR Year-over-Year also ignores the selected year,
-          // quarter and month. Maintain *both* year series (including an
-          // all-null FY25 series when historical non-SEBN rows are hidden),
-          // so the comparison always has a consistent two-year legend.
-          const campaignCtrSets = ["FY25", "FY26"].map((year) => ({
+          // CTR uses the selected Year for its series, but always shows Jan-Dec.
+          const campaignCtrSets = visibleTrendYears().map((year) => ({
             label: `${year} CTR`,
             v: yearMonthValues(campaignAllMonths, year, (rows) =>
               deliveredBasedRate(rows, "clicks")),
@@ -2380,13 +2390,13 @@
             format: "percent",
           }));
           $("campaignYoYSub").textContent =
-            "January–December · FY25 vs FY26 · Delivered-based CTR. " +
-            "Year, Quarter and Month selections do not restrict this chart; " +
+            `January–December · ${trendYearLabel()} · Delivered-based CTR. ` +
+            "Quarter and Month selections do not restrict this chart; " +
             "Jan 2025–Sep 2026 is SEBN-only.";
           if (campaignCtrSets.some((set) =>
             set.v.some((value) => value !== null))) {
             lineMulti("campaignYoYGraph", campaignCtrSets, M,
-              "Jan–Dec · FY25 vs FY26 · gap = hidden or unavailable");
+              `Jan–Dec · ${trendYearLabel()} · gap = hidden or unavailable`);
           } else {
             unavailable("campaignYoYGraph",
               "No FY25 or FY26 campaign CTR data for these filters.");
@@ -2595,7 +2605,6 @@
                   }
                 }
               } else if (event.target.id === "m") {
-                selectLatestYearWhenAllYears();
                 if (event.target.value === "All Months") {
                   periodMonthAuto = true;
                   $("q").value = "All Periods";
@@ -2608,7 +2617,6 @@
                   $("q").value = quarterForMonth(event.target.value);
                 }
               } else if (event.target.id === "q") {
-                selectLatestYearWhenAllYears();
                 periodMonthAuto = true;
                 updatePeriodMonthSelection();
               }
