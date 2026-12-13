@@ -1151,13 +1151,6 @@
             ),
           );
         }
-        function isTemporarilyHidden(row) {
-          if ($("r").value === "SEBN") return false;
-          const hiddenMonths = TEMPORARILY_HIDDEN_PERIODS.get(row.year);
-          return Boolean(
-            hiddenMonths && hiddenMonths.has(row.m ?? row.month),
-          );
-        }
         function visibleRows(rows) {
           return rows.filter((row) => !isTemporarilyHidden(row));
         }
@@ -1370,8 +1363,11 @@
           selectedPeriodMatches = (row, includePeriod) => {
             const month = row.m ?? row.month,
               quarter = row.q ?? row.quarter;
-            if (periodMonthAuto) {
+            if (periodMonthAuto && includePeriod) {
+              // Auto-resolved period applies to period-sensitive KPIs only.
+              const selectedYear = $("year").value;
               return (
+                (selectedYear === "All Years" || row.year === selectedYear) &&
                 row.year === resolvedPeriodYear &&
                 selectedMonthMatches(month) &&
                 quarterMatches(quarter)
@@ -1434,6 +1430,16 @@
                 countryMatches(x, hasCountryTotals),
             );
           },
+          // Detail tables follow the visible filter selections, not the
+          // automatically resolved latest KPI month.
+          detailRows = (rows, preserveSegments = false) =>
+            selectedRows(rows, false, preserveSegments).filter((row) => {
+              const month = row.m ?? row.month;
+              const quarter = row.q ?? row.quarter;
+              const selectedMonth = $("m").value;
+              return quarterMatches(quarter) &&
+                (selectedMonth === "All Months" || month === selectedMonth);
+            }),
           k = (l, v) =>
             `<div class="k"><div class="kl">${l}</div><div class="kv">${v}</div></div>`;
         function escapeHtml(value) {
@@ -1581,6 +1587,8 @@
             )
             .filter((set) => set.v.some((value) => value !== null));
         }
+        // The Year filter controls only which fiscal-year series are shown.
+        // Quarter and Month filters do not restrict the Jan-Dec trend axis.
         function visibleTrendYears() {
           const selected = $("year").value;
           return selected === "All Years" ? ["FY25", "FY26"] : [selected];
@@ -1594,7 +1602,7 @@
         function trendYearLabel() {
           return visibleTrendYears().join(" vs ");
         }
-       function renderYearComparison(id, sets, emptyMessage) {
+        function renderYearComparison(id, sets, emptyMessage) {
           const visibleSets = filterTrendSetsByYear(sets);
           if (!visibleSets.length) {
             unavailable(id, emptyMessage);
@@ -1617,7 +1625,7 @@
           const count = sumAvailable(valid, (row) => row[numerator]);
           return delivered && count !== null ? (count / delivered) * 100 : null;
         }
-       function line() {
+        function line() {
           const hasCountryTotals = data.some((row) => row.country === null),
             trendRowsForYear = (year) =>
               data
@@ -1991,12 +1999,17 @@
               marketableBreakdownValue(row, "nonEstore"),
             ),
             scopedEstore = selectedRows(estoreData),
-            campaignRows = selectedRows(
+            campaignRows = detailRows(
               campaignsData,
               true,
-              true,
-            ),
-            formRows = selectedRows(formsData),
+            ).filter((row) => {
+              const year = $("year").value;
+              return year === "All Years" || row.year === year;
+            }),
+              formRows = detailRows(formsData).filter((row) => {
+                const year = $("year").value;
+                return year === "All Years" || row.year === year;
+              }),
             hasMetricData = (metric) =>
               scoped.some((row) => typeof row[metric] === "number"),
             scopeValue = (metric, value) => {
