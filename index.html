@@ -1123,11 +1123,20 @@
           $ = (x) => document.getElementById(x),
           fmt = (x) => Math.round(x).toLocaleString("en-GB");
         const TEMPORARILY_HIDDEN_PERIODS = new Map([
-          ["FY25", new Set(M.slice(0, 9))],
+          ["FY25", new Set(M)],
           ["FY26", new Set(M.slice(0, 9))],
         ]);
+        function isTemporarilyHidden(row) {
+          if ((row.r ?? row.region) === "SEBN") return false;
+          const hiddenMonths = TEMPORARILY_HIDDEN_PERIODS.get(row.year);
+          return Boolean(
+            hiddenMonths && hiddenMonths.has(row.m ?? row.month),
+          );
+        }
         function hiddenMonthsForSelection() {
-          if ($("r").value === "SEBN") return null;
+          // All Regions includes SEBN, so historical months cannot be
+          // excluded from the picker merely because other regions hide them.
+          if (["SEBN", "All Regions"].includes($("r").value)) return null;
           const years =
             $("year").value === "All Years"
               ? [...TEMPORARILY_HIDDEN_PERIODS.keys()]
@@ -1536,6 +1545,63 @@
             )
             .join("");
         }
+        function fullYearTrendRows(rows, preserveSegments = false) {
+          const hasCountryTotals = rows.some((row) => row.country === null);
+          return rows.filter(
+            (row) =>
+              (row.year === "FY25" || row.year === "FY26") &&
+              !isTemporarilyHidden(row) &&
+              ($("r").value === "All Regions" ||
+                (row.region ?? row.r) === $("r").value) &&
+              segmentMatches(row, preserveSegments) &&
+              countryMatches(row, hasCountryTotals),
+          );
+        }
+        function yearMonthValues(rows, year, valueForRows) {
+          return M.map((month) =>
+            valueForRows(
+              rows.filter(
+                (row) => row.year === year && (row.month ?? row.m) === month,
+              ),
+            ),
+          );
+        }
+        // Builds paired fiscal-year series; nulls stay null (missing != 0).
+        function trendComparisonSets(rows, metrics) {
+          return metrics
+            .flatMap(({ label, value, colors, format }) =>
+              ["FY25", "FY26"].map((year, index) => ({
+                label: `${year} ${label}`,
+                v: yearMonthValues(rows, year, (monthlyRows) =>
+                  sumAvailable(monthlyRows, value),
+                ),
+                c: colors[index],
+                ...(format ? { format } : {}),
+              })),
+            )
+            .filter((set) => set.v.some((value) => value !== null));
+        }
+        function renderYearComparison(id, sets, emptyMessage) {
+          if (!sets.length) {
+            unavailable(id, emptyMessage);
+            return;
+          }
+          lineMulti(id, sets, M, "Jan–Dec · FY25 vs FY26 · gap = no data");
+        }
+        function deliveredBasedRate(rows, numerator) {
+          const valid = rows.filter(
+            (row) =>
+              typeof row.delivered === "number" &&
+              Number.isFinite(row.delivered) &&
+              row.delivered > 0 &&
+              typeof row[numerator] === "number" &&
+              Number.isFinite(row[numerator]),
+          );
+          if (!valid.length) return null;
+          const delivered = sumAvailable(valid, (row) => row.delivered);
+          const count = sumAvailable(valid, (row) => row[numerator]);
+          return delivered && count !== null ? (count / delivered) * 100 : null;
+        }
         function line() {
           const hasCountryTotals = data.some((row) => row.country === null),
             trendRowsForYear = (year) =>
@@ -1543,6 +1609,7 @@
                 .filter(
                   (row) =>
                     row.year === year &&
+                    !isTemporarilyHidden(row) &&
                     ($("r").value === "All Regions" || row.r === $("r").value) &&
                     segmentMatches(row) &&
                     countryMatches(row, hasCountryTotals),
@@ -1621,7 +1688,8 @@
             X = (i) =>
               p + (i * (W - 2 * p)) / Math.max(months.length - 1, 1),
             Y = (v) => H - p - (v / mx) * (H - 2 * p),
-            z = `<svg viewBox="0 0 ${W} 245" role="img" aria-label="Monthly trend: ${sets.map((set) => escapeHtml(set.label)).join(", ")}"><desc>${escapeHtml(note)}. Gaps indicate data unavailable for the selected filters. Known zero values appear on the baseline.</desc>`;
+            svgHeight = sets.length > 4 ? 270 : 245,
+            z = `<svg viewBox="0 0 ${W} ${svgHeight}" role="img" aria-label="Monthly trend: ${sets.map((set) => escapeHtml(set.label)).join(", ")}"><desc>${escapeHtml(note)}. Gaps indicate data unavailable for the selected filters. Known zero values appear on the baseline.</desc>`;
           z += `<text x="${W - p}" y="16" text-anchor="end" font-size="9" fill="#718098">${escapeHtml(note)}</text>`;
           months.forEach(
             (m, i) =>
@@ -1645,7 +1713,9 @@
             addSegment();
           });
           sets.forEach((set, index) => {
-            const center = ((index + 0.5) * W) / sets.length;
+            const columns = Math.min(sets.length, 4),
+              center = (((index % 4) + 0.5) * W) / columns,
+              legendY = 230 + Math.floor(index / 4) * 23;
             set.v.forEach((value, monthIndex) => {
               if (typeof value !== "number" || !Number.isFinite(value)) return;
               const valueLabel =
@@ -1655,7 +1725,7 @@
                 tooltip = `${months[monthIndex]}: ${set.label} ${valueLabel}`;
               z += `<circle class="chart-point" cx="${X(monthIndex)}" cy="${Y(value)}" r="3" fill="${set.c}" tabindex="0" aria-label="${escapeHtml(tooltip)}"><title>${escapeHtml(tooltip)}</title></circle>`;
             });
-            z += `<g aria-hidden="true"><line x1="${center - 58}" y1="230" x2="${center - 42}" y2="230" stroke="${set.c}" stroke-width="3"/><text x="${center - 36}" y="233" font-size="10" fill="#536178">${escapeHtml(set.label)}</text></g>`;
+            z += `<g aria-hidden="true"><line x1="${center - 80}" y1="${legendY}" x2="${center - 67}" y2="${legendY}" stroke="${set.c}" stroke-width="3"/><text x="${center - 63}" y="${legendY + 3}" font-size="9" fill="#536178">${escapeHtml(set.label)}</text></g>`;
           });
           if ($(id)) $(id).innerHTML = z + "</svg>";
         }
@@ -1892,19 +1962,11 @@
             optout = sum("optOut", scoped),
             neither = sum("neither", scoped),
             i4bRows = selectedRows(marketableBreakdownData.i4b || []),
-            i4bTrendRows = selectedRows(
-              marketableBreakdownData.i4b || [],
-              false,
-            ),
             i4b = sumAvailable(i4bRows, (row) =>
               marketableBreakdownValue(row, "i4b"),
             ),
             withoutI4BRows = selectedRows(
               marketableBreakdownData.withoutI4B || [],
-            ),
-            withoutI4BTrendRows = selectedRows(
-              marketableBreakdownData.withoutI4B || [],
-              false,
             ),
             withoutI4B = sumAvailable(withoutI4BRows, (row) =>
               marketableBreakdownValue(row, "withoutI4B"),
@@ -1912,27 +1974,16 @@
             nonEstoreRows = selectedRows(
               marketableBreakdownData.nonEstore || [],
             ),
-            nonEstoreTrendRows = selectedRows(
-              marketableBreakdownData.nonEstore || [],
-              false,
-            ),
             nonEstore = sumAvailable(nonEstoreRows, (row) =>
               marketableBreakdownValue(row, "nonEstore"),
             ),
             scopedEstore = selectedRows(estoreData),
-            scopedEstoreTrend = selectedRows(estoreData, false),
             campaignRows = selectedRows(
               campaignsData,
               true,
               true,
             ),
-            campaignTrendRows = selectedRows(
-              campaignsData,
-              false,
-              true,
-            ),
             formRows = selectedRows(formsData),
-            formTrendRows = selectedRows(formsData, false),
             hasMetricData = (metric) =>
               scoped.some((row) => typeof row[metric] === "number"),
             scopeValue = (metric, value) => {
@@ -2010,10 +2061,8 @@
                 "No product values for this filter; NA cells are ignored.",
               );
             }
-            line();
           } else {
             unavailable("products", "No data for this filter.");
-            unavailable("trend", "No data for this filter.");
           }
           line();
           const engagedRows = selectedRows(engagementData.engaged || []);
@@ -2101,41 +2150,33 @@
           ]
             .map((x) => k(x[0], x[1]))
             .join("");
+          // Show all months even if there is no selected-period KPI record.
+          const trendDatabaseRows = fullYearTrendRows(data).map((row) => ({
+              ...row,
+              optIn: metricValue(row, "optIn"),
+              optOut: metricValue(row, "optOut"),
+              neither: metricValue(row, "neither"),
+              market: metricValue(row, "market"),
+            })),
+            consentTrendSets = trendComparisonSets(trendDatabaseRows, [
+              { label: "Opt-in", value: (row) => row.optIn, colors: ["#15803d", "#86c66a"] },
+              { label: "Opt-out", value: (row) => row.optOut, colors: ["#be123c", "#fb7185"] },
+              { label: "Neither", value: (row) => row.neither, colors: ["#b45309", "#fbbf24"] },
+            ]);
+          renderYearComparison("consentTrend", consentTrendSets,
+            "No FY25 or FY26 consent values for these filters.");
+          const compositionMetrics = [
+              { label: "Marketable DB", rows: trendDatabaseRows, value: (row) => row.market, colors: ["#1267e8", "#7c4dff"] },
+              { label: "I4B", rows: fullYearTrendRows(marketableBreakdownData.i4b || []), value: (row) => marketableBreakdownValue(row, "i4b"), colors: ["#15803d", "#86c66a"] },
+              { label: "Without I4B", rows: fullYearTrendRows(marketableBreakdownData.withoutI4B || []), value: (row) => marketableBreakdownValue(row, "withoutI4B"), colors: ["#6d28d9", "#c4b5fd"] },
+              { label: "Non-eStore", rows: fullYearTrendRows(marketableBreakdownData.nonEstore || []), value: (row) => marketableBreakdownValue(row, "nonEstore"), colors: ["#b45309", "#fbbf24"] },
+            ],
+            marketTrendSets = compositionMetrics.flatMap(({ label, rows, value, colors }) =>
+              trendComparisonSets(rows, [{ label, value, colors }]),
+            );
+          renderYearComparison("marketTrend", marketTrendSets,
+            "No FY25 or FY26 marketable values for these filters.");
           if (scoped.length) {
-            const consentTrendSets = [
-              ...(hasMetricData("optIn")
-                ? [
-                    {
-                      label: "Opt-in",
-                      v: monthly((x) => x.optIn),
-                      c: "#16a36a",
-                    },
-                  ]
-                : []),
-              ...(hasMetricData("optOut")
-                ? [
-                    {
-                      label: "Opt-out",
-                      v: monthly((x) => x.optOut),
-                      c: "#dc4c64",
-                    },
-                  ]
-                : []),
-              ...(hasMetricData("neither")
-                ? [
-                    {
-                      label: "Neither",
-                      v: monthly((x) => x.neither),
-                      c: "#f5a623",
-                    },
-                  ]
-                : []),
-            ];
-            if (consentTrendSets.length) {
-              lineMulti("consentTrend", consentTrendSets);
-            } else {
-              unavailable("consentTrend", "No consent values for this filter.");
-            }
             const consentMix = [
               ["Opt-in", opt],
               ["Opt-out", optout],
@@ -2151,75 +2192,6 @@
               bars("consentMix", consentMix);
             } else {
               unavailable("consentMix", "No consent values for this filter.");
-            }
-            const marketTrendSets = [
-              ...(hasMetricData("market")
-                ? [
-                    {
-                      label: "Marketable Database",
-                      v: monthly((x) => x.market),
-                      c: "#1267e8",
-                    },
-                  ]
-                : []),
-              ...(i4b !== null
-                ? [
-                    {
-                      label: "I4B",
-                      v: chartMonths().map(
-                        (month) =>
-                          sumAvailable(
-                            i4bTrendRows.filter((row) => row.month === month),
-                            (row) => marketableBreakdownValue(row, "i4b"),
-                          ),
-                      ),
-                      c: "#16a36a",
-                    },
-                  ]
-                : []),
-              ...(withoutI4B !== null
-                ? [
-                    {
-                      label: "Without I4B",
-                      v: chartMonths().map(
-                        (month) =>
-                          sumAvailable(
-                            withoutI4BTrendRows.filter(
-                              (row) => row.month === month,
-                            ),
-                            (row) =>
-                              marketableBreakdownValue(row, "withoutI4B"),
-                          ),
-                      ),
-                      c: "#7c4dff",
-                    },
-                  ]
-                : []),
-              ...(nonEstore !== null
-                ? [
-                    {
-                      label: "Non-eStore",
-                      v: chartMonths().map(
-                        (month) =>
-                          sumAvailable(
-                            nonEstoreTrendRows.filter(
-                              (row) => row.month === month,
-                            ),
-                            (row) => marketableBreakdownValue(row, "nonEstore"),
-                          ),
-                      ),
-                      c: "#f5a623",
-                    },
-                  ]
-                : []),
-            ];
-            if (marketTrendSets.length) {
-              lineMulti("marketTrend", marketTrendSets);
-            } else {
-              unavailable(
-                "marketTrend",
-                "No marketable values for this filter.",
-              );
             }
             bars("marketMix", [
               ...(scoped.some((row) => typeof row.market === "number")
@@ -2255,10 +2227,8 @@
             }
           } else {
             [
-              "consentTrend",
               "consentMix",
               "consentRates",
-              "marketTrend",
               "marketMix",
               "marketRates",
             ].forEach((id) => unavailable(id, "No data for this filter."));
@@ -2316,27 +2286,13 @@
               ),
             )
             .join("");
-          const estoreMonthly = (metric) =>
-            chartMonths().map((month) =>
-              sumAvailable(
-                scopedEstoreTrend.filter((row) => row.month === month),
-                (row) => estoreMetricValue(row, metric),
-              ),
-            );
+          const estoreTrendRows = fullYearTrendRows(estoreData);
+          renderYearComparison("estoreTrend", trendComparisonSets(estoreTrendRows, [
+            { label: "Registered", value: (row) => estoreMetricValue(row, "registered"), colors: ["#1267e8", "#93c5fd"] },
+            { label: "Sale", value: (row) => estoreMetricValue(row, "sale"), colors: ["#15803d", "#86c66a"] },
+            { label: "Abandoned", value: (row) => estoreMetricValue(row, "abandoned"), colors: ["#be123c", "#fb7185"] },
+          ]), "No FY25 or FY26 eStore values for these filters.");
           if (scopedEstore.length) {
-            lineMulti("estoreTrend", [
-              {
-                label: "Registered",
-                v: estoreMonthly("registered"),
-                c: "#1267e8",
-              },
-              { label: "Sale", v: estoreMonthly("sale"), c: "#16a36a" },
-              {
-                label: "Abandoned",
-                v: estoreMonthly("abandoned"),
-                c: "#dc4c64",
-              },
-            ]);
             bars(
               "estoreMix",
               Object.entries(estoreTotals).map(([metric, value]) => [
@@ -2359,7 +2315,7 @@
               ],
             ]);
           } else {
-            ["estoreTrend", "estoreMix", "estoreRates"].forEach((id) =>
+            ["estoreMix", "estoreRates"].forEach((id) =>
               unavailable(id, "No eStore data for this filter."),
             );
           }
@@ -2389,107 +2345,51 @@
               "No marketable data for this filter.",
             );
           }
-          const trendMonths = chartMonths(),
-            monthlyCampaigns = trendMonths.map((month) =>
-              campaignTrendRows.filter((row) => row.month === month),
-            ),
-            campaignOpen = monthlyCampaigns.map((rows) => {
-              const deliveredTotal = sumAvailable(
-                  rows,
-                  (row) => row.delivered,
-                ),
-                uniqueOpensTotal = sumAvailable(
-                  rows,
-                  (row) => row.uniqueOpens,
-                );
-              return deliveredTotal && uniqueOpensTotal !== null
-                ? (uniqueOpensTotal / deliveredTotal) * 100
-                : null;
-            }),
-            campaignCtrByMonth = monthlyCampaigns.map((rows) => {
-              const deliveredTotal = sumAvailable(rows, (row) => row.delivered),
-                clicksTotal = sumAvailable(rows, (row) => row.clicks);
-              return deliveredTotal && clicksTotal !== null
-                ? (clicksTotal / deliveredTotal) * 100
-                : null;
-            });
-          const hasCampaignOpenData = campaignTrendRows.some(
-            (row) => typeof row.uniqueOpens === "number",
-          );
-          $("campaignGraphSub").textContent = hasCampaignOpenData
-            ? "Open Rate and CTR by month"
-            : "CTR by month; open-rate data unavailable.";
-          lineMulti("campaignGraph", [
-            ...(hasCampaignOpenData
-              ? [
-                  {
-                    label: "Open Rate",
-                    v: campaignOpen,
-                    c: "#1267e8",
-                    format: "percent",
-                  },
-                ]
-              : []),
-            {
-              label: "CTR",
-              v: campaignCtrByMonth,
-              c: "#f5a623",
-              format: "percent",
-            },
-          ], trendMonths);
-          const campaignYears = [
-              ...new Set(campaignTrendRows.map((row) => row.year)),
-            ].sort(
-              (a, b) =>
-                Number(String(a).replace(/\D/g, "")) -
-                Number(String(b).replace(/\D/g, "")),
-            ),
-            campaignCtrSets = campaignYears
-              .map((year, index) => {
-                const values = trendMonths.map((month) => {
-                  const rows = campaignTrendRows.filter(
-                    (row) => row.year === year && row.month === month,
-                  );
-                  const ctrRows = rows.filter(
-                    (row) =>
-                      typeof row.delivered === "number" &&
-                      Number.isFinite(row.delivered) &&
-                      row.delivered > 0 &&
-                      typeof row.clicks === "number" &&
-                      Number.isFinite(row.clicks),
-                  );
-                  const delivered = sumAvailable(
-                      ctrRows,
-                      (row) => row.delivered,
-                    ),
-                    clicks = sumAvailable(ctrRows, (row) => row.clicks);
-                  return delivered && clicks !== null
-                    ? (clicks / delivered) * 100
-                    : null;
-                });
-                return {
-                  label: `${year} CTR`,
-                  v: values,
-                  c:
-                    CAMPAIGN_YEAR_COLORS.get(year) ??
-                    CAMPAIGN_FALLBACK_COLORS[
-                      index % CAMPAIGN_FALLBACK_COLORS.length
-                    ],
-                  format: "percent",
-                };
-              })
-              .filter((set) => set.v.some((value) => value !== null));
+          const campaignAllMonths = fullYearTrendRows(campaignsData, true),
+            campaignPerformanceSets = [
+              ...["FY25", "FY26"].map((year, index) => ({
+                label: `${year} Open Rate`,
+                v: yearMonthValues(campaignAllMonths, year, (rows) =>
+                  deliveredBasedRate(rows, "uniqueOpens")),
+                c: ["#1267e8", "#93c5fd"][index],
+                format: "percent",
+              })),
+              ...["FY25", "FY26"].map((year, index) => ({
+                label: `${year} CTR`,
+                v: yearMonthValues(campaignAllMonths, year, (rows) =>
+                  deliveredBasedRate(rows, "clicks")),
+                c: ["#b45309", "#fbbf24"][index],
+                format: "percent",
+              })),
+            ].filter((set) => set.v.some((value) => value !== null));
+          $("campaignGraphSub").textContent = campaignPerformanceSets.some(
+            (set) => set.label.includes("Open Rate"))
+            ? "Jan–Dec · FY25 vs FY26 · Delivered-based Open Rate & CTR · Region, Language and Country filters apply."
+            : "Jan–Dec · FY25 vs FY26 · Delivered-based CTR; Open Rate unavailable · Region, Language and Country filters apply.";
+          renderYearComparison("campaignGraph", campaignPerformanceSets,
+            "No FY25 or FY26 campaign rate data for these filters.");
+          // Campaign CTR Year-over-Year also ignores the selected year,
+          // quarter and month. Maintain *both* year series (including an
+          // all-null FY25 series when historical non-SEBN rows are hidden),
+          // so the comparison always has a consistent two-year legend.
+          const campaignCtrSets = ["FY25", "FY26"].map((year) => ({
+            label: `${year} CTR`,
+            v: yearMonthValues(campaignAllMonths, year, (rows) =>
+              deliveredBasedRate(rows, "clicks")),
+            c: CAMPAIGN_YEAR_COLORS.get(year),
+            format: "percent",
+          }));
           $("campaignYoYSub").textContent =
-            campaignCtrSets.length > 1
-              ? "Delivered-based monthly CTR; each line is a fiscal year."
-              : "Delivered-based monthly CTR for the selected year.";
-          if (campaignCtrSets.length) {
-            lineMulti("campaignYoYGraph", campaignCtrSets, trendMonths);
+            "January–December · FY25 vs FY26 · Delivered-based CTR. " +
+            "Year, Quarter and Month selections do not restrict this chart; " +
+            "Jan 2025–Sep 2026 is SEBN-only.";
+          if (campaignCtrSets.some((set) =>
+            set.v.some((value) => value !== null))) {
+            lineMulti("campaignYoYGraph", campaignCtrSets, M,
+              "Jan–Dec · FY25 vs FY26 · gap = hidden or unavailable");
           } else {
-            unavailable(
-              "campaignYoYGraph",
-              "No campaign CTR data for this filter.",
-            );
+            unavailable("campaignYoYGraph",
+              "No FY25 or FY26 campaign CTR data for these filters.");
           }
           bars(
             "campaignMix",
@@ -2498,27 +2398,18 @@
               campaignRows.filter((row) => row.type === type).length,
             ]),
           );
-          const formByMonth = chartMonths().map((month) =>
-              formTrendRows.filter((row) => row.month === month),
-            ),
-            formByType = [...new Set(formRows.map((row) => row.type))].map(
-              (type) => [
-                type,
-                sumAvailable(
-                  formRows.filter((row) => row.type === type),
-                  (row) => row.submissions,
-                ),
-              ],
-            );
-          lineMulti("formGraph", [
-            {
-              label: "Submissions",
-              v: formByMonth.map((rows) =>
-                sumAvailable(rows, (row) => row.submissions),
-              ),
-              c: "#16a36a",
-            },
-          ]);
+          const formByType = [...new Set(formRows.map((row) => row.type))].map(
+            (type) => [
+              type,
+              sumAvailable(formRows.filter((row) => row.type === type),
+                (row) => row.submissions),
+            ],
+          );
+          renderYearComparison("formGraph", trendComparisonSets(
+            fullYearTrendRows(formsData), [
+              { label: "Submissions", value: (row) => row.submissions,
+                colors: ["#15803d", "#86c66a"] },
+            ]), "No FY25 or FY26 form submission values for these filters.");
           bars("formMix", formByType);
           if (scoped.length) {
             const explorerMetrics = metricLabels
