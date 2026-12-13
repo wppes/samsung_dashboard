@@ -1438,7 +1438,7 @@
               const quarter = row.q ?? row.quarter;
               const selectedMonth = $("m").value;
               return quarterMatches(quarter) &&
-                (selectedMonth === "All Months" || month === selectedMonth);
+                (periodMonthAuto || selectedMonth === "All Months" || month === selectedMonth);
             }),
           k = (l, v) =>
             `<div class="k"><div class="kl">${l}</div><div class="kv">${v}</div></div>`;
@@ -2246,7 +2246,7 @@
             }
             if (hasMetricData("db") && hasMetricData("market")) {
               bars("marketRates", [
-                ["Marketable Rate", db ? (market / db) * 100 : 0],
+                ["Marketable Rate", db ? (market / db) * 100 : null],
               ]);
             } else {
               unavailable("marketRates", "No marketable rate for this filter.");
@@ -2554,7 +2554,7 @@
             body = $(kind + "Rows"),
             pager = $(kind + "Pager");
           if (!body || !pager) return;
-          body.innerHTML = rows.slice(start, end).join("");
+          body.innerHTML = rows.length ? rows.slice(start, end).join("") : `<tr><td colspan="11">No data for these filters.</td></tr>`;
           let nums = "";
           for (
             let n = Math.max(1, st.page - 1);

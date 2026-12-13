@@ -1,0 +1,2692 @@
+<!doctype html>
+<html>
+  <head><meta name="MSRAI_Label_c3feb43e-95d4-42a1-ae97-85d136991a95_AI_Disclosure" content="Made with AI">
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Samsung QBR Dashboard</title>
+    <link rel="icon" type="image/png" href="./assets/samsung-favicon.png" />
+    <style>
+      :root {
+        --b: #1267e8;
+        --g: #16a36a;
+        --r: #dc4c64;
+        --a: #f5a623;
+        --n: #071b33;
+        --m: #6e7b91;
+        --l: #e5eaf2;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #f5f7fb;
+        color: #172033;
+        font:
+          14px Segoe UI,
+          Arial;
+      }
+      header {
+        background: linear-gradient(115deg, #071b33, #0b4489 65%, #1267e8);
+        color: #fff;
+        padding: 22px 28px;
+        display: flex;
+        justify-content: space-between;
+        gap: 18px;
+      }
+      .brand-lockup {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+      }
+      .brand-logo {
+        display: block;
+        width: 160px;
+        height: auto;
+      }
+      .brand-divider {
+        height: 34px;
+        border-left: 1px solid #ffffff70;
+      }
+      h1 {
+        margin: 0;
+        font-size: 24px;
+      }
+      header p {
+        margin: 5px 0 0;
+        font-size: 12px;
+        opacity: 0.85;
+      }
+      .badge {
+        font-size: 11px;
+        border: 1px solid #ffffff45;
+        border-radius: 18px;
+        padding: 8px 10px;
+      }
+      .wrap {
+        max-width: 1500px;
+        margin: auto;
+        padding: 20px;
+      }
+      .note {
+        background: #fff9e9;
+        border: 1px solid #eedcac;
+        border-left: 4px solid var(--a);
+        padding: 10px 13px;
+        border-radius: 9px;
+        font-size: 12px;
+      }
+      .filters {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr) auto;
+        gap: 10px;
+        background: #fff;
+        padding: 14px;
+        border: 1px solid var(--l);
+        border-radius: 14px;
+        margin: 14px 0;
+      }
+      .f label {
+        display: block;
+        color: var(--m);
+        font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        margin-bottom: 4px;
+      }
+      .f select {
+        width: 100%;
+        height: 40px;
+        border: 1px solid #dce3ed;
+        border-radius: 8px;
+        padding: 7px;
+        background: #fff;
+      }
+      .actions {
+        display: flex;
+        gap: 6px;
+        align-items: end;
+      }
+      button {
+        border: 0;
+        border-radius: 8px;
+        height: 40px;
+        padding: 0 13px;
+        background: var(--b);
+        color: #fff;
+        font-weight: 650;
+        cursor: pointer;
+      }
+      .ghost {
+        background: #edf3ff;
+        color: var(--b);
+      }
+      .tabs {
+        display: flex;
+        gap: 5px;
+        overflow: auto;
+        background: #e9eff7;
+        padding: 5px;
+        border-radius: 10px;
+      }
+      .tab {
+        background: transparent;
+        color: #536178;
+        white-space: nowrap;
+      }
+      .tab.active {
+        background: var(--b);
+        color: white;
+      }
+      .section {
+        display: none;
+      }
+      .section.active {
+        display: block;
+      }
+      #audienceLanguageCard[hidden] {
+        display: none;
+      }
+      .grid {
+        display: grid;
+        gap: 14px;
+      }
+      .summary {
+        grid-template-columns: 1.2fr 1fr;
+        margin-top: 14px;
+      }
+      .snapshots {
+        grid-template-columns: 1fr 1fr;
+        margin-top: 14px;
+      }
+      .card {
+        background: #fff;
+        border: 1px solid var(--l);
+        border-radius: 14px;
+        padding: 16px;
+        box-shadow: 0 6px 20px #1732530b;
+      }
+      .title {
+        font-size: 15px;
+        font-weight: 750;
+      }
+      .sub {
+        font-size: 11px;
+        color: var(--m);
+        margin: 4px 0 10px;
+      }
+      .kgrid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 9px;
+      }
+      .k {
+        background: #f8faff;
+        border: 1px solid #e7ebf3;
+        border-radius: 10px;
+        padding: 11px;
+      }
+      .kl {
+        font-size: 9px;
+        color: var(--m);
+        font-weight: 700;
+        text-transform: uppercase;
+      }
+      .kv {
+        font-size: 21px;
+        font-weight: 760;
+        margin-top: 5px;
+      }
+      .bar {
+        display: grid;
+        grid-template-columns: 110px 1fr 60px;
+        gap: 8px;
+        align-items: center;
+        margin: 12px 0;
+        font-size: 11px;
+      }
+      .track {
+        height: 9px;
+        background: #edf1f6;
+        border-radius: 8px;
+        overflow: hidden;
+      }
+      .fill {
+        height: 100%;
+        background: var(--b);
+      }
+      .charts {
+        grid-template-columns: 2fr 1fr;
+        margin-top: 14px;
+      }
+      .chart {
+        height: 230px;
+        overflow: auto;
+      }
+      .chart svg {
+        width: 100%;
+        height: 100%;
+        min-width: 560px;
+      }
+      .chart-point {
+        cursor: pointer;
+      }
+      .chart-point:hover,
+      .chart-point:focus {
+        stroke: #071b33;
+        stroke-width: 1.5;
+      }
+      .table-wrap {
+        overflow: auto;
+        border: 1px solid var(--l);
+        border-radius: 9px;
+        max-height: 380px;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        min-width: 760px;
+        font-size: 12px;
+      }
+      th,
+      td {
+        padding: 9px;
+        border-bottom: 1px solid var(--l);
+        text-align: left;
+        white-space: nowrap;
+      }
+      th {
+        background: #fafbfc;
+        color: var(--m);
+        font-size: 10px;
+        text-transform: uppercase;
+      }
+      @media (max-width: 1000px) {
+        .filters {
+          grid-template-columns: repeat(3, 1fr);
+        }
+        .actions {
+          grid-column: span 3;
+        }
+        .summary,
+        .snapshots,
+        .charts {
+          grid-template-columns: 1fr;
+        }
+      }
+      @media (max-width: 650px) {
+        header {
+          flex-direction: column;
+        }
+        .wrap {
+          padding: 12px;
+        }
+        .filters {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .actions {
+          grid-column: span 2;
+        }
+        .kgrid {
+          grid-template-columns: repeat(2, 1fr);
+        }
+      }
+      @media (max-width: 440px) {
+        .filters {
+          grid-template-columns: 1fr;
+        }
+        .actions {
+          grid-column: span 1;
+        }
+        .bar {
+          grid-template-columns: 80px 1fr 48px;
+        }
+      }
+      .audience-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+      .audience-grid #sources {
+        max-height: 380px;
+        overflow-y: auto;
+      }
+      @media (max-width: 1000px) {
+        .audience-grid {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+      @media (max-width: 650px) {
+        .audience-grid {
+          grid-template-columns: 1fr;
+        }
+        .tabs {
+          scrollbar-width: none;
+        }
+      }
+      .pager {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        margin-top: 10px;
+        color: #6e7b91;
+        font-size: 11px;
+        flex-wrap: wrap;
+      }
+      .pager-controls {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+      }
+      .pager button {
+        height: 34px;
+        padding: 0 10px;
+      }
+      .pager select {
+        height: 34px;
+        border: 1px solid #dce3ed;
+        border-radius: 8px;
+        background: #fff;
+        padding: 4px 7px;
+      }
+      .pager .active-page {
+        background: #071b33;
+        color: #fff;
+      }
+      @media (max-width: 520px) {
+        .pager > span,
+        .pager-controls {
+          width: 100%;
+        }
+        .pager-controls button {
+          flex: 1;
+        }
+        .page-num {
+          display: none;
+        }
+      }
+      /* Responsive enhancement */
+      html {
+        -webkit-text-size-adjust: 100%;
+      }
+      body {
+        overflow-x: hidden;
+      }
+      .wrap {
+        width: min(100%, 1500px);
+      }
+      .card,
+      .f,
+      .grid > * {
+        min-width: 0;
+      }
+      .tabs {
+        -webkit-overflow-scrolling: touch;
+      }
+      .table-wrap {
+        width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+      .chart {
+        width: 100%;
+        max-width: 100%;
+      }
+      .chart svg {
+        display: block;
+      }
+      .filters select {
+        max-width: 100%;
+      }
+      @media (max-width: 1200px) {
+        .wrap {
+          padding: 16px;
+        }
+        .summary {
+          grid-template-columns: 1fr 1fr;
+        }
+        .charts {
+          grid-template-columns: 1.5fr 1fr;
+        }
+        .kgrid {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+        .filters {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+        .actions {
+          grid-column: auto;
+        }
+      }
+      @media (max-width: 900px) {
+        header {
+          padding: 18px 20px;
+        }
+        .wrap {
+          padding: 14px;
+        }
+        .summary,
+        .snapshots,
+        .charts,
+        .audience-grid {
+          grid-template-columns: 1fr;
+        }
+        .filters {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .actions {
+          grid-column: span 2;
+          justify-content: flex-end;
+        }
+        .tabs {
+          position: sticky;
+          top: 0;
+          z-index: 20;
+          white-space: nowrap;
+          overflow-x: auto;
+        }
+        .tab {
+          flex: 0 0 auto;
+        }
+        .kgrid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .chart {
+          height: 220px;
+        }
+        .chart svg {
+          min-width: 520px;
+        }
+        .bar {
+          grid-template-columns: minmax(84px, 120px) 1fr 60px;
+        }
+        .card {
+          padding: 14px;
+        }
+      }
+      @media (max-width: 600px) {
+        header {
+          padding: 16px;
+          gap: 10px;
+        }
+        .badge {
+          align-self: flex-start;
+        }
+        h1 {
+          font-size: 20px;
+        }
+        .brand-lockup {
+          gap: 12px;
+        }
+        .brand-logo {
+          width: 128px;
+        }
+        .wrap {
+          padding: 10px;
+        }
+        .note {
+          font-size: 11px;
+        }
+        .filters {
+          grid-template-columns: 1fr;
+          gap: 8px;
+          padding: 10px;
+        }
+        .actions {
+          grid-column: 1;
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          width: 100%;
+        }
+        .actions button {
+          width: 100%;
+        }
+        .tabs {
+          border-radius: 8px;
+          padding: 4px;
+        }
+        .tab {
+          height: 36px;
+          padding: 0 10px;
+          font-size: 12px;
+        }
+        .kgrid {
+          grid-template-columns: 1fr 1fr;
+        }
+        .kv {
+          font-size: 19px;
+        }
+        .card {
+          padding: 12px;
+          border-radius: 11px;
+        }
+        .summary,
+        .snapshots,
+        .charts {
+          gap: 10px;
+          margin-top: 10px;
+        }
+        .chart {
+          height: 200px;
+          overflow-x: auto;
+        }
+        .chart svg {
+          min-width: 460px;
+        }
+        .bar {
+          grid-template-columns: 80px minmax(90px, 1fr) 52px;
+          gap: 6px;
+          margin: 10px 0;
+        }
+        .table-wrap {
+          max-height: 350px;
+        }
+        table {
+          font-size: 11px;
+          min-width: 680px;
+        }
+        th,
+        td {
+          padding: 8px;
+        }
+        .pager {
+          align-items: stretch;
+        }
+        .pager > span {
+          width: 100%;
+          text-align: center;
+        }
+        .pager-controls {
+          width: 100%;
+          display: grid;
+          grid-template-columns: 1fr 1fr 1fr;
+        }
+        .pager-controls select {
+          width: 100%;
+        }
+        .pager-controls .prev,
+        .pager-controls .next {
+          width: 100%;
+        }
+        .page-num {
+          display: none;
+        }
+      }
+      @media (max-width: 400px) {
+        header {
+          padding: 14px;
+        }
+        .wrap {
+          padding: 8px;
+        }
+        .kgrid {
+          grid-template-columns: 1fr;
+        }
+        .kv {
+          font-size: 18px;
+        }
+        .bar {
+          grid-template-columns: 72px minmax(70px, 1fr) 48px;
+          font-size: 10px;
+        }
+        .chart svg {
+          min-width: 420px;
+        }
+        .pager-controls {
+          grid-template-columns: 1fr 1fr;
+        }
+        .pager-controls select {
+          grid-column: 1/-1;
+        }
+        .title {
+          font-size: 14px;
+        }
+      }
+
+      /* Verification fixes: mobile/tablet */
+      button,
+      select {
+        touch-action: manipulation;
+      }
+      .tab,
+      .pager button,
+      .actions button {
+        min-height: 44px;
+      }
+      .tabs {
+        scroll-snap-type: x proximity;
+      }
+      .tab {
+        scroll-snap-align: start;
+      }
+      .tabs::-webkit-scrollbar {
+        height: 4px;
+      }
+      .tabs::-webkit-scrollbar-thumb {
+        background: #aeb9c8;
+        border-radius: 10px;
+      }
+      .table-wrap {
+        overscroll-behavior-x: contain;
+      }
+      .table-wrap table {
+        width: max-content;
+        min-width: 100%;
+      }
+      .pager button:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+      .pager-controls {
+        max-width: 100%;
+      }
+      @media (max-width: 900px) {
+        .charts > .card,
+        .summary > .card,
+        .snapshots > .card {
+          width: 100%;
+        }
+        .chart {
+          overflow-x: auto;
+          overflow-y: hidden;
+          -webkit-overflow-scrolling: touch;
+        }
+        .chart svg {
+          height: 100%;
+          width: auto;
+          max-width: none;
+        }
+        .tabs {
+          padding-bottom: 6px;
+        }
+        .filters {
+          position: relative;
+          z-index: 1;
+        }
+      }
+      @media (max-width: 600px) {
+        .card {
+          overflow: hidden;
+        }
+        .table-wrap {
+          border-radius: 8px;
+        }
+        .pager {
+          padding-top: 2px;
+        }
+        .pager-controls {
+          grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
+        }
+        .pager-controls > * {
+          min-width: 0;
+        }
+        .pager-controls button {
+          padding: 0 6px;
+        }
+        .chart {
+          margin-left: -2px;
+          margin-right: -2px;
+          width: calc(100% + 4px);
+        }
+        .bar span {
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+        .bar b {
+          text-align: right;
+        }
+        .tabs {
+          margin-left: -2px;
+          margin-right: -2px;
+        }
+        .f select {
+          font-size: 16px;
+        }
+      }
+      @media (max-width: 400px) {
+        .pager-controls {
+          grid-template-columns: 1fr 1fr;
+        }
+        .pager-controls select {
+          grid-column: 1/-1;
+        }
+        .actions {
+          grid-template-columns: 1fr;
+        }
+        .kgrid {
+          gap: 7px;
+        }
+        table {
+          min-width: 620px;
+        }
+        .chart svg {
+          min-width: 400px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="brand-lockup">
+        <img
+          class="brand-logo"
+          src="./assets/samsung-logo-white.png"
+          alt="Samsung"
+        />
+        <div class="brand-divider" aria-hidden="true"></div>
+        <div>
+          <h1>QBR Dashboard</h1>
+          <p>Database, consent, marketable, campaign and form performance</p>
+        </div>
+      </div>
+    </header>
+    <main class="wrap">
+      <div
+        class="note"
+        id="dataStatus"
+        role="status"
+        aria-live="polite"
+        style="display: none"
+      >
+        Loading dashboard data...
+      </div>
+      <div class="filters">
+        <div class="f">
+          <label for="year">Year</label
+          ><select id="year">
+            <option>All Years</option>
+          </select>
+        </div>
+        <div class="f">
+          <label for="q">Quarter / Half Yearly</label
+          ><select id="q">
+            <option>All Periods</option>
+            <option>Q1</option>
+            <option>Q2</option>
+            <option>Q3</option>
+            <option>Q4</option>
+            <option>H1</option>
+            <option>H2</option>
+          </select>
+        </div>
+        <div class="f">
+          <label for="m">Month</label
+          ><select id="m">
+            <option>All Months</option>
+          </select>
+        </div>
+        <div class="f">
+          <label for="r">Region</label
+          ><select id="r">
+            <option>All Regions</option>
+          </select>
+        </div>
+        <div class="f">
+          <label for="segment">Language</label
+          ><select id="segment">
+            <option>All Languages</option>
+          </select>
+        </div>
+        <div class="f">
+          <label for="country">Country</label
+          ><select id="country">
+            <option>All Countries</option>
+          </select>
+        </div>
+        <div class="f">
+          <label for="p">Product</label
+          ><select id="p">
+            <option>All Products</option>
+            <option>Mobile</option>
+            <option>Display</option>
+            <option>Climate</option>
+            <option>Others</option>
+            <option>Non Standard</option>
+            <option>Blank</option>
+          </select>
+        </div>
+        <div class="actions">
+          <button class="ghost" id="reset">Reset</button>
+        </div>
+      </div>
+      <div class="sub" id="periodSummary" role="status" aria-live="polite"></div>
+      <div class="tabs">
+        <button class="tab active" data-t="overview">Executive Overview</button
+        ><button class="tab" data-t="consent">Consent</button
+        ><button class="tab" data-t="marketable">Marketable</button
+        ><button class="tab" data-t="estore">eStore</button
+        ><button class="tab" data-t="audience">Audience Dimensions</button
+        ><button class="tab" data-t="campaigns">Campaigns</button
+        ><button class="tab" data-t="forms">Forms</button
+        ><button class="tab" data-t="explorer">Data Explorer</button>
+      </div>
+      <section class="section active" id="overview">
+        <div class="grid summary">
+          <div class="card">
+            <div class="title">Total Counts</div>
+            <div class="sub">Metrics from available data</div>
+            <div id="totals" class="kgrid"></div>
+            <div class="title" style="margin-top: 16px">Consent Breakdown</div>
+            <div id="execMarketBreakdown"></div>
+          </div>
+          <div class="card">
+            <div class="title">Product Split</div>
+            <div class="sub">
+              Available product values; NA cells are ignored
+            </div>
+            <div id="products"></div>
+          </div>
+        </div>
+        <div class="grid charts">
+          <div class="card">
+            <div class="title">Database & Marketable Trend</div>
+            <div id="trend" class="chart"></div>
+          </div>
+          <div class="card">
+            <div class="title">Engagement Flow</div>
+            <div class="sub">Engagement values; NA cells are ignored.</div>
+            <div id="engage"></div>
+          </div>
+        </div>
+        <div class="grid snapshots">
+          <div class="card">
+            <div class="title">Campaign Snapshot</div>
+            <div id="campaignSnap" class="kgrid"></div>
+          </div>
+          <div class="card">
+            <div class="title">Form Snapshot</div>
+            <div id="formSnap" class="kgrid"></div>
+          </div>
+        </div>
+      </section>
+      <section class="section" id="consent">
+        <div id="consentKpis" class="kgrid" style="margin-top: 14px"></div>
+        <div class="grid charts">
+          <div class="card">
+            <div class="title">Consent Trend</div>
+            <div class="sub">Monthly opt-in, opt-out, and neither values</div>
+            <div id="consentTrend" class="chart"></div>
+          </div>
+          <div class="card">
+            <div class="title">Current Consent Mix</div>
+            <div id="consentMix"></div>
+            <div class="title" style="margin-top: 18px">
+              Consent Rate Comparison
+            </div>
+            <div id="consentRates"></div>
+          </div>
+        </div>
+      </section>
+      <section class="section" id="marketable">
+        <div id="marketKpis" class="kgrid" style="margin-top: 14px"></div>
+        <div class="grid charts">
+          <div class="card">
+            <div class="title">Marketable Composition Trend</div>
+            <div id="marketTrend" class="chart"></div>
+          </div>
+          <div class="card">
+            <div class="title">Current Composition</div>
+            <div id="marketMix"></div>
+            <div class="title" style="margin-top: 18px">
+              Marketability Rates
+            </div>
+            <div id="marketRates"></div>
+          </div>
+        </div>
+      </section>
+      <section class="section" id="estore">
+        <div id="estoreKpis" class="kgrid" style="margin-top: 14px"></div>
+        <div class="grid charts">
+          <div class="card">
+            <div class="title">eStore Flow Trend</div>
+            <div id="estoreTrend" class="chart"></div>
+          </div>
+          <div class="card">
+            <div class="title">Current eStore Flow</div>
+            <div id="estoreMix"></div>
+            <div class="title" style="margin-top: 18px">eStore Conversion</div>
+            <div id="estoreRates"></div>
+          </div>
+        </div>
+      </section>
+      <section class="section" id="audience">
+        <div class="grid audience-grid" style="margin-top: 14px">
+          <div class="card">
+            <div class="title">Global Industry</div>
+            <div id="industry"></div>
+          </div>
+          <div class="card">
+            <div class="title">Employee Range</div>
+            <div id="employees"></div>
+          </div>
+          <div class="card">
+            <div class="title">Lead Source</div>
+            <div id="sources"></div>
+          </div>
+        </div>
+        <div class="card" style="margin-top: 14px">
+          <div class="title">Audience by Region</div>
+          <div class="sub">Marketable contacts by region</div>
+          <div id="audienceRegion" class="chart"></div>
+        </div>
+        <div
+          id="audienceLanguageCard"
+          class="card"
+          style="margin-top: 14px"
+          hidden
+        >
+          <div class="title">SEBN Marketable Audience by Language</div>
+          <div class="sub">
+            Compare language segments; this chart shows all segments regardless
+            of the Language filter.
+          </div>
+          <div id="audienceLanguage" class="chart"></div>
+        </div>
+      </section>
+      <section class="section" id="campaigns">
+        <div class="grid charts" style="margin-top: 14px">
+          <div class="card">
+            <div class="title">Campaign Performance Trend</div>
+            <div class="sub" id="campaignGraphSub">
+              Open Rate and CTR by month
+            </div>
+            <div id="campaignGraph" class="chart"></div>
+          </div>
+          <div class="card">
+            <div class="title">Campaign Type Mix</div>
+            <div id="campaignMix"></div>
+          </div>
+        </div>
+        <div class="card" style="margin-top: 14px">
+          <div class="title">Campaign CTR Year-over-Year</div>
+          <div class="sub" id="campaignYoYSub">
+            Delivered-based monthly CTR by fiscal year; select All Years to
+            compare.
+          </div>
+          <div id="campaignYoYGraph" class="chart"></div>
+        </div>
+        <div class="card" style="margin-top: 14px">
+          <div class="title">Campaign Detail</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Campaign</th>
+                  <th>Region</th>
+                  <th>Country</th>
+                  <th>Month</th>
+                  <th>Sent Date</th>
+                  <th>Type</th>
+                  <th>Sent</th>
+                  <th>Delivered</th>
+                  <th>Total Clicks</th>
+                  <th>Unique Clicks</th>
+                  <th>CTR</th>
+                </tr>
+              </thead>
+              <tbody id="campaignRows"></tbody>
+            </table>
+          </div>
+          <div id="campaignPager" class="pager"></div>
+        </div>
+      </section>
+      <section class="section" id="forms">
+        <div class="grid charts" style="margin-top: 14px">
+          <div class="card">
+            <div class="title">Form Submission Trend</div>
+            <div class="sub">Monthly submission volume</div>
+            <div id="formGraph" class="chart"></div>
+          </div>
+          <div class="card">
+            <div class="title">Form Type Mix</div>
+            <div id="formMix"></div>
+          </div>
+        </div>
+        <div class="card" style="margin-top: 14px">
+          <div class="title">Form Detail</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Year</th>
+                  <th>Quarter</th>
+                  <th>Month</th>
+                  <th>Region</th>
+                  <th>Form Name</th>
+                  <th>Type</th>
+                  <th>Country</th>
+                  <th>Total Submission</th>
+                  <th>Unique Submission</th>
+                  <th>New Contacts</th>
+                  <th>Marketable Contacts</th>
+                </tr>
+              </thead>
+              <tbody id="formRows"></tbody>
+            </table>
+          </div>
+          <div id="formPager" class="pager"></div>
+        </div>
+      </section>
+      <section class="section" id="explorer">
+        <div class="card" style="margin-top: 14px">
+          <div class="title">Metric Volume Comparison</div>
+          <div class="sub">Core metric totals for selected scope</div>
+          <div id="explorerGraph"></div>
+        </div>
+        <div class="card" style="margin-top: 14px">
+          <div class="title">Data Explorer</div>
+          <div class="sub">Metrics from available data</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Metric</th>
+                  <th>Quarter</th>
+                  <th>Month</th>
+                  <th>Region</th>
+                  <th>Country</th>
+                  <th>Total</th>
+                  <th>Mobile</th>
+                  <th>Display</th>
+                  <th>Climate</th>
+                  <th>Others</th>
+                  <th>Non Standard</th>
+                  <th>Blank</th>
+                </tr>
+              </thead>
+              <tbody id="explorerRows"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+    <script>
+      (() => {
+        const PRODUCTS = [
+          "Mobile",
+          "Display",
+          "Climate",
+          "Others",
+          "Non Standard",
+          "Blank",
+        ];
+        const LANGUAGE_SEGMENT_ORDER = [
+          "BEFR",
+          "BENL",
+          "NLNL",
+          "Other",
+          "Blank",
+        ];
+        const CAMPAIGN_YEAR_COLORS = new Map([
+          ["FY25", "#1267e8"],
+          ["FY26", "#f5a623"],
+        ]);
+        const CAMPAIGN_FALLBACK_COLORS = [
+          "#16a36a",
+          "#7c4dff",
+          "#dc4c64",
+          "#00a6a6",
+        ];
+        const EMPLOYEE_CATEGORY_ALIASES = new Map([
+          ["50-99", "50~99"],
+          ["50-199", "50~199"],
+          ["200-499", "200~499"],
+          ["500-999", "500~999"],
+          ["(blank)", "Blank"],
+          ["", "Blank"],
+        ]);
+        const EMPLOYEE_CATEGORY_ORDER = [
+          "Blank",
+          "<50",
+          "50~99",
+          "50~199",
+          "100-199",
+          "200~499",
+          "500~999",
+          ">1000",
+          "Unstandardised",
+        ];
+        const M = [
+            "January",
+            "February",
+            "March",
+            "April",
+            "May",
+            "June",
+            "July",
+            "August",
+            "September",
+            "October",
+            "November",
+            "December",
+          ],
+          $ = (x) => document.getElementById(x),
+          fmt = (x) => Math.round(x).toLocaleString("en-GB");
+        const TEMPORARILY_HIDDEN_PERIODS = new Map([
+          ["FY25", new Set(M)],
+          ["FY26", new Set(M.slice(0, 9))],
+        ]);
+        function isTemporarilyHidden(row) {
+          if ((row.r ?? row.region) === "SEBN") return false;
+          const hiddenMonths = TEMPORARILY_HIDDEN_PERIODS.get(row.year);
+          return Boolean(
+            hiddenMonths && hiddenMonths.has(row.m ?? row.month),
+          );
+        }
+        function hiddenMonthsForSelection() {
+          // All Regions includes SEBN, so historical months cannot be
+          // excluded from the picker merely because other regions hide them.
+          if (["SEBN", "All Regions"].includes($("r").value)) return null;
+          const years =
+            $("year").value === "All Years"
+              ? [...TEMPORARILY_HIDDEN_PERIODS.keys()]
+              : [$("year").value];
+          const hiddenSets = years
+            .map((year) => TEMPORARILY_HIDDEN_PERIODS.get(year))
+            .filter(Boolean);
+          if (!hiddenSets.length) return null;
+          return new Set(
+            M.filter((month) =>
+              hiddenSets.every((months) => months.has(month)),
+            ),
+          );
+        }
+        function visibleRows(rows) {
+          return rows.filter((row) => !isTemporarilyHidden(row));
+        }
+        function segmentMatches(row, preserveSegments = false) {
+          const selectedSegment = $("segment").value;
+          return selectedSegment === "All Languages"
+            ? preserveSegments || !row.segment
+            : row.segment === selectedSegment;
+        }
+        function countryMatches(row, hasCountryTotals) {
+          const selectedCountry = $("country").value,
+            rowRegion = row.r ?? row.region,
+            rowCountry = row.country;
+          if (selectedCountry === "All Countries") {
+            return !hasCountryTotals || rowCountry === null;
+          }
+          if (
+            selectedCountry === "Netherlands" &&
+            rowRegion === "SEBN" &&
+            rowCountry === null
+          ) {
+            return true;
+          }
+          return rowCountry === selectedCountry;
+        }
+        function populateMonthFilter() {
+          const selectedMonth = $("m").value,
+            hiddenMonths = hiddenMonthsForSelection();
+          $("m").replaceChildren(new Option("All Months", "All Months"));
+          M.filter(
+            (month) => !hiddenMonths || !hiddenMonths.has(month),
+          ).forEach((month) => $("m").add(new Option(month, month)));
+          const monthIsAvailable = [...$("m").options].some(
+            (option) => option.value === selectedMonth,
+          );
+          $("m").value = monthIsAvailable ? selectedMonth : "All Months";
+          return $("m").value !== selectedMonth;
+        }
+        function chartMonths() {
+          if (periodMonthAuto) {
+            return resolvedPeriodMonth ? [resolvedPeriodMonth] : [];
+          }
+          const hiddenMonths = hiddenMonthsForSelection();
+          return M.filter(
+            (month) =>
+              (!hiddenMonths || !hiddenMonths.has(month)) &&
+              ($("m").value === "All Months" || $("m").value === month) &&
+              quarterMatches(quarterForMonth(month)),
+          );
+        }
+        populateMonthFilter();
+        const currentDate = new Date(),
+          previousMonthIndex =
+            (currentDate.getMonth() + M.length - 1) % M.length,
+          previousMonthYear =
+            currentDate.getFullYear() - (currentDate.getMonth() === 0 ? 1 : 0);
+        $("m").value = M[previousMonthIndex];
+        const quarterMatches = (quarter) => {
+          const selectedQuarter = $("q").value;
+          return (
+            selectedQuarter === "All Periods" ||
+            selectedQuarter === quarter ||
+            (selectedQuarter === "H1" && ["Q1", "Q2"].includes(quarter)) ||
+            (selectedQuarter === "H2" && ["Q3", "Q4"].includes(quarter))
+          );
+        };
+        const quarterForMonth = (month) => {
+          const monthIndex = M.indexOf(month);
+          return monthIndex === -1
+            ? "All Periods"
+            : `Q${Math.floor(monthIndex / 3) + 1}`;
+        };
+        const monthsForPeriod = (period) => {
+          const quarterMonths = {
+            Q1: M.slice(0, 3),
+            Q2: M.slice(3, 6),
+            Q3: M.slice(6, 9),
+            Q4: M.slice(9, 12),
+            H1: M.slice(0, 6),
+            H2: M.slice(6, 12),
+          };
+          return quarterMonths[period] || [];
+        };
+        $("q").value = quarterForMonth($("m").value);
+        let periodMonthAuto = false,
+          resolvedPeriodYear = null,
+          resolvedPeriodMonth = null;
+        let data = [],
+          estoreData = [],
+          availableEstoreMetrics = new Set(),
+          engagementData = {},
+          availableEngagementMetrics = new Set(),
+          marketableBreakdownData = {},
+          availableMarketableBreakdownMetrics = new Set(),
+          audienceData = {},
+          campaignsData = [],
+          formsData = [],
+          availableMetrics = new Set(),
+          defaultYear = "All Years";
+        const metricValue = (row, metric) => {
+            if (!availableMetrics.has(metric)) return null;
+            const productIndex = PRODUCTS.indexOf($("p").value);
+            if (productIndex === -1) return row[metric] ?? null;
+            return row[`${metric}Products`]?.[productIndex] ?? null;
+          },
+          estoreMetricValue = (row, metric) => {
+            if (!availableEstoreMetrics.has(metric)) return null;
+            const productIndex = PRODUCTS.indexOf($("p").value);
+            if (productIndex === -1) return row[metric] ?? null;
+            return row[`${metric}Products`]?.[productIndex] ?? null;
+          },
+          engagementMetricValue = (row, metric) => {
+            if (!availableEngagementMetrics.has(metric)) return null;
+            const productIndex = PRODUCTS.indexOf($("p").value);
+            if (productIndex === -1) return row.value ?? null;
+            return row.products?.[productIndex] ?? null;
+          },
+          marketableBreakdownValue = (row, metric) => {
+            if (!availableMarketableBreakdownMetrics.has(metric)) return null;
+            const productIndex = PRODUCTS.indexOf($("p").value);
+            if (productIndex === -1) return row.value ?? null;
+            return row.products?.[productIndex] ?? null;
+          },
+          hasAvailableDataForMonth = (year, month) => {
+            const rowSets = [
+                data,
+                estoreData,
+                ...Object.values(engagementData),
+                ...Object.values(marketableBreakdownData),
+                ...Object.values(audienceData),
+                campaignsData,
+                formsData,
+              ];
+            return rowSets.some((rows) => {
+              const hasCountryTotals = rows.some(
+                (row) => row.country === null,
+              );
+              return rows.some((row) => {
+                const rowMonth = row.m ?? row.month,
+                  rowRegion = row.r ?? row.region;
+                return (
+                  row.year === year &&
+                  rowMonth === month &&
+                  ($("r").value === "All Regions" ||
+                    rowRegion === $("r").value) &&
+                  !isTemporarilyHidden(row) &&
+                  segmentMatches(row, true) &&
+                  countryMatches(row, hasCountryTotals) &&
+                  Object.values(row).some(
+                    (value) =>
+                      typeof value === "number" && Number.isFinite(value),
+                  )
+                );
+              });
+            });
+          },
+          updatePeriodMonthSelection = () => {
+            const period = $("q").value,
+              years = [
+                ...new Set(
+                  data
+                    .map((row) => row.year)
+                    .filter(
+                      (year) =>
+                        $("year").value === "All Years" ||
+                        year === $("year").value,
+                    ),
+                ),
+              ].sort(
+                (a, b) =>
+                  Number(String(b).replace(/\D/g, "")) -
+                  Number(String(a).replace(/\D/g, "")),
+              ),
+              months =
+                period === "All Periods"
+                  ? [...M].reverse()
+                  : [...monthsForPeriod(period)].reverse();
+            resolvedPeriodYear = null;
+            resolvedPeriodMonth = null;
+            for (const year of years) {
+              const month = months.find((candidate) =>
+                hasAvailableDataForMonth(year, candidate),
+              );
+              if (month) {
+                resolvedPeriodYear = year;
+                resolvedPeriodMonth = month;
+                break;
+              }
+            }
+            if (period === "All Periods") {
+              $("m").value = "All Months";
+            } else {
+              $("m").value =
+                resolvedPeriodMonth &&
+                [...$("m").options].some(
+                  (option) => option.value === resolvedPeriodMonth,
+                )
+                  ? resolvedPeriodMonth
+                  : "All Months";
+            }
+            $("periodSummary").textContent =
+              periodMonthAuto && resolvedPeriodYear && resolvedPeriodMonth
+                ? `Showing latest available data: ${resolvedPeriodYear}, ${resolvedPeriodMonth}.`
+                : "";
+          },
+          selectedMonthMatches = (month) =>
+            periodMonthAuto
+              ? resolvedPeriodMonth !== null && month === resolvedPeriodMonth
+              : $("m").value === "All Months" || month === $("m").value,
+          selectedPeriodMatches = (row, includePeriod) => {
+            const month = row.m ?? row.month,
+              quarter = row.q ?? row.quarter;
+            if (periodMonthAuto && includePeriod) {
+              // Auto-resolved period applies to period-sensitive KPIs only.
+              const selectedYear = $("year").value;
+              return (
+                (selectedYear === "All Years" || row.year === selectedYear) &&
+                row.year === resolvedPeriodYear &&
+                selectedMonthMatches(month) &&
+                quarterMatches(quarter)
+              );
+            }
+            return (
+              ($("year").value === "All Years" ||
+                row.year === $("year").value) &&
+              (!includePeriod ||
+                (selectedMonthMatches(month) && quarterMatches(quarter)))
+            );
+          },
+          scope = (includePeriod = true) => {
+            const hasCountryTotals = data.some(
+              (row) => row.country === null,
+            );
+            return data
+              .filter(
+                (x) =>
+                  selectedPeriodMatches(x, includePeriod) &&
+                  ($("r").value === "All Regions" || x.r === $("r").value) &&
+                  !isTemporarilyHidden(x) &&
+                  segmentMatches(x) &&
+                  countryMatches(x, hasCountryTotals),
+              )
+              .map((x) => ({
+                ...x,
+                ...Object.fromEntries(
+                  [
+                    "db",
+                    "market",
+                    "optIn",
+                    "optOut",
+                    "neither",
+                    "newContacts",
+                    "newSubscribers",
+                    "newUnsubscribers",
+                  ].map((metric) => [metric, metricValue(x, metric)]),
+                ),
+              }));
+          },
+          sum = (key, rows = scope()) =>
+            rows.reduce((total, row) => total + (row[key] ?? 0), 0),
+          selectedRows = (
+            rows,
+            includePeriod = true,
+            preserveSegments = false,
+            ignoreSegment = false,
+          ) => {
+            const hasCountryTotals = rows.some(
+              (row) => row.country === null,
+            );
+            return rows.filter(
+              (x) =>
+                selectedPeriodMatches(x, includePeriod) &&
+                ($("r").value === "All Regions" ||
+                  (x.region ?? x.r) === $("r").value) &&
+                !isTemporarilyHidden(x) &&
+                (ignoreSegment || segmentMatches(x, preserveSegments)) &&
+                countryMatches(x, hasCountryTotals),
+            );
+          },
+          // Detail tables follow the visible filter selections, not the
+          // automatically resolved latest KPI month.
+          detailRows = (rows, preserveSegments = false) =>
+            selectedRows(rows, false, preserveSegments).filter((row) => {
+              const month = row.m ?? row.month;
+              const quarter = row.q ?? row.quarter;
+              const selectedMonth = $("m").value;
+              return quarterMatches(quarter) &&
+                (periodMonthAuto || selectedMonth === "All Months" || month === selectedMonth);
+            }),
+          k = (l, v) =>
+            `<div class="k"><div class="kl">${l}</div><div class="kv">${v}</div></div>`;
+        function escapeHtml(value) {
+          return String(value ?? "").replace(
+            /[&<>"']/g,
+            (char) =>
+              ({
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                '"': "&quot;",
+                "'": "&#39;",
+              })[char],
+          );
+        }
+        function populateFilter(id, allLabel, values) {
+          const select = $(id);
+          select.replaceChildren(new Option(allLabel, allLabel));
+          [...new Set(values)].forEach((value) => {
+            select.add(new Option(value, value));
+          });
+        }
+        function refreshLanguageFilter() {
+          const currentLanguage = $("segment").value,
+            rows = [
+              ...data,
+              ...estoreData,
+              ...Object.values(engagementData).flat(),
+              ...Object.values(marketableBreakdownData).flat(),
+              ...Object.values(audienceData).flat(),
+              ...campaignsData,
+              ...formsData,
+            ],
+            languages =
+              $("r").value === "SEBN"
+                ? rows
+                    .filter((row) => (row.r ?? row.region) === "SEBN")
+                    .map((row) => row.segment)
+                    .filter(Boolean)
+                    .map(String)
+                    .sort((a, b) => a.localeCompare(b, "en-GB"))
+                : [];
+          populateFilter("segment", "All Languages", languages);
+          if (languages.includes(currentLanguage)) {
+            $("segment").value = currentLanguage;
+          }
+        }
+        function refreshCountryFilter() {
+          const currentCountry = $("country").value,
+            selectedRegion = $("r").value,
+            rows = [
+              ...visibleRows(data),
+              ...visibleRows(estoreData),
+              ...visibleRows(Object.values(engagementData).flat()),
+              ...visibleRows(Object.values(marketableBreakdownData).flat()),
+              ...visibleRows(Object.values(audienceData).flat()),
+              ...visibleRows(campaignsData),
+              ...visibleRows(formsData),
+            ].filter((row) => segmentMatches(row, true)),
+            countrySet = new Set(
+              rows
+                .filter((row) => {
+                  const country = String(row.country ?? "")
+                      .trim()
+                      .toLowerCase(),
+                    region = row.region ?? row.r;
+                  return (
+                    country &&
+                    country !== "all" &&
+                    country !== "all countries" &&
+                    (selectedRegion === "All Regions" ||
+                      region === selectedRegion)
+                  );
+                })
+                .map((row) => String(row.country).trim()),
+            );
+          if (
+            (selectedRegion === "All Regions" || selectedRegion === "SEBN") &&
+            rows.some(
+              (row) =>
+                (row.region ?? row.r) === "SEBN" && row.country === null,
+            )
+          ) {
+            countrySet.add("Netherlands");
+          }
+          const countries = [...countrySet].sort((a, b) =>
+            a.localeCompare(b, "en-GB"),
+          );
+          populateFilter("country", "All Countries", countries);
+          if (countries.includes(currentCountry)) {
+            $("country").value = currentCountry;
+          }
+        }
+        function bars(id, a) {
+          const availableValues = a
+            .map(([, value]) => value)
+            .filter(
+              (value) => typeof value === "number" && Number.isFinite(value),
+            );
+          let mx = Math.max(...availableValues, 1);
+          if (!$(id)) return;
+          $(id).innerHTML = a
+            .map(
+              ([label, value]) => {
+                const hasValue =
+                  typeof value === "number" && Number.isFinite(value);
+                return `<div class="bar"><span>${escapeHtml(label)}</span><div class="track">${hasValue ? `<div class="fill" style="width:${(value / mx) * 100}%"></div>` : ""}</div><b>${hasValue ? fmt(value) : "Not available"}</b></div>`;
+              },
+            )
+            .join("");
+        }
+        function fullYearTrendRows(rows, preserveSegments = false) {
+          const hasCountryTotals = rows.some((row) => row.country === null);
+          return rows.filter(
+            (row) =>
+              (row.year === "FY25" || row.year === "FY26") &&
+              !isTemporarilyHidden(row) &&
+              ($("r").value === "All Regions" ||
+                (row.region ?? row.r) === $("r").value) &&
+              segmentMatches(row, preserveSegments) &&
+              countryMatches(row, hasCountryTotals),
+          );
+        }
+        function yearMonthValues(rows, year, valueForRows) {
+          return M.map((month) =>
+            valueForRows(
+              rows.filter(
+                (row) => row.year === year && (row.month ?? row.m) === month,
+              ),
+            ),
+          );
+        }
+        // Builds paired fiscal-year series; nulls stay null (missing != 0).
+        function trendComparisonSets(rows, metrics) {
+          return metrics
+            .flatMap(({ label, value, colors, format }) =>
+              ["FY25", "FY26"].map((year, index) => ({
+                label: `${year} ${label}`,
+                v: yearMonthValues(rows, year, (monthlyRows) =>
+                  sumAvailable(monthlyRows, value),
+                ),
+                c: colors[index],
+                ...(format ? { format } : {}),
+              })),
+            )
+            .filter((set) => set.v.some((value) => value !== null));
+        }
+        // The Year filter controls only which fiscal-year series are shown.
+        // Quarter and Month filters do not restrict the Jan-Dec trend axis.
+        function visibleTrendYears() {
+          const selected = $("year").value;
+          return selected === "All Years" ? ["FY25", "FY26"] : [selected];
+        }
+        function filterTrendSetsByYear(sets) {
+          const years = visibleTrendYears();
+          return sets.filter((set) =>
+            years.some((year) => set.label.startsWith(`${year} `)),
+          );
+        }
+        function trendYearLabel() {
+          return visibleTrendYears().join(" vs ");
+        }
+        function renderYearComparison(id, sets, emptyMessage) {
+          const visibleSets = filterTrendSetsByYear(sets);
+          if (!visibleSets.length) {
+            unavailable(id, emptyMessage);
+            return;
+          }
+          lineMulti(id, visibleSets, M,
+            `Jan–Dec · ${trendYearLabel()} · gap = no data`);
+        }
+        function deliveredBasedRate(rows, numerator) {
+          const valid = rows.filter(
+            (row) =>
+              typeof row.delivered === "number" &&
+              Number.isFinite(row.delivered) &&
+              row.delivered > 0 &&
+              typeof row[numerator] === "number" &&
+              Number.isFinite(row[numerator]),
+          );
+          if (!valid.length) return null;
+          const delivered = sumAvailable(valid, (row) => row.delivered);
+          const count = sumAvailable(valid, (row) => row[numerator]);
+          return delivered && count !== null ? (count / delivered) * 100 : null;
+        }
+        function line() {
+          const hasCountryTotals = data.some((row) => row.country === null),
+            trendRowsForYear = (year) =>
+              data
+                .filter(
+                  (row) =>
+                    row.year === year &&
+                    !isTemporarilyHidden(row) &&
+                    ($("r").value === "All Regions" || row.r === $("r").value) &&
+                    segmentMatches(row) &&
+                    countryMatches(row, hasCountryTotals),
+                )
+                .map((row) => ({
+                  ...row,
+                  db: metricValue(row, "db"),
+                  market: metricValue(row, "market"),
+                })),
+            monthlyForYear = (year, metric) => {
+              const rows = trendRowsForYear(year);
+              return M.map((month) =>
+                sumAvailable(
+                  rows.filter((row) => row.m === month),
+                  (row) => row[metric],
+                ),
+              );
+            },
+            sets = [
+              {
+                label: "FY25 Total DB",
+                v: monthlyForYear("FY25", "db"),
+                c: "#1267e8",
+              },
+              {
+                label: "FY26 Total DB",
+                v: monthlyForYear("FY26", "db"),
+                c: "#7c4dff",
+              },
+              {
+                label: "FY25 Marketable",
+                v: monthlyForYear("FY25", "market"),
+                c: "#16a36a",
+              },
+              {
+                label: "FY26 Marketable",
+                v: monthlyForYear("FY26", "market"),
+                c: "#f5a623",
+              },
+            ].filter((set) =>
+              set.v.some(
+                (value) =>
+                  typeof value === "number" && Number.isFinite(value),
+              ),
+            );
+          const visibleSets = filterTrendSetsByYear(sets);
+          if (!visibleSets.length) {
+            unavailable("trend", "No database values for the selected year and filters.");
+            return;
+          }
+          lineMulti(
+            "trend",
+            visibleSets,
+            M,
+            `All months; ${trendYearLabel()}; gap = no data`,
+          );
+        }
+        function lineMulti(
+          id,
+          sets,
+          months = chartMonths(),
+          note = "Selected period; gap = no data",
+        ) {
+          const availableValues = sets
+              .flatMap((set) => set.v)
+              .filter(
+                (value) =>
+                  typeof value === "number" && Number.isFinite(value),
+              );
+          let W = 700,
+            H = 210,
+            p = 25,
+            mx = Math.max(1, ...availableValues) * 1.08,
+            X = (i) =>
+              p + (i * (W - 2 * p)) / Math.max(months.length - 1, 1),
+            Y = (v) => H - p - (v / mx) * (H - 2 * p),
+            svgHeight = sets.length > 4 ? 270 : 245,
+            z = `<svg viewBox="0 0 ${W} ${svgHeight}" role="img" aria-label="Monthly trend: ${sets.map((set) => escapeHtml(set.label)).join(", ")}"><desc>${escapeHtml(note)}. Gaps indicate data unavailable for the selected filters. Known zero values appear on the baseline.</desc>`;
+          z += `<text x="${W - p}" y="16" text-anchor="end" font-size="9" fill="#718098">${escapeHtml(note)}</text>`;
+          months.forEach(
+            (m, i) =>
+              (z += `<text x="${X(i)}" y="205" text-anchor="middle" font-size="8" fill="#718098">${m.slice(0, 3)}</text>`),
+          );
+          sets.forEach((set) => {
+            let segment = [];
+            const addSegment = () => {
+              if (segment.length > 1) {
+                z += `<polyline fill="none" stroke="${set.c}" stroke-width="3" points="${segment.join(" ")}"/>`;
+              }
+              segment = [];
+            };
+            set.v.forEach((value, index) => {
+              if (typeof value !== "number" || !Number.isFinite(value)) {
+                addSegment();
+                return;
+              }
+              segment.push(`${X(index)},${Y(value)}`);
+            });
+            addSegment();
+          });
+          sets.forEach((set, index) => {
+            const columns = Math.min(sets.length, 4),
+              center = (((index % 4) + 0.5) * W) / columns,
+              legendY = 230 + Math.floor(index / 4) * 23;
+            set.v.forEach((value, monthIndex) => {
+              if (typeof value !== "number" || !Number.isFinite(value)) return;
+              const valueLabel =
+                  set.format === "percent"
+                    ? `${value.toFixed(1)}%`
+                    : fmt(value),
+                tooltip = `${months[monthIndex]}: ${set.label} ${valueLabel}`;
+              z += `<circle class="chart-point" cx="${X(monthIndex)}" cy="${Y(value)}" r="3" fill="${set.c}" tabindex="0" aria-label="${escapeHtml(tooltip)}"><title>${escapeHtml(tooltip)}</title></circle>`;
+            });
+            z += `<g aria-hidden="true"><line x1="${center - 80}" y1="${legendY}" x2="${center - 67}" y2="${legendY}" stroke="${set.c}" stroke-width="3"/><text x="${center - 63}" y="${legendY + 3}" font-size="9" fill="#536178">${escapeHtml(set.label)}</text></g>`;
+          });
+          if ($(id)) $(id).innerHTML = z + "</svg>";
+        }
+        function monthly(fn) {
+          return chartMonths().map((month) =>
+            sumAvailable(
+              scope(false).filter((row) => row.m === month),
+              fn,
+            ),
+          );
+        }
+        function sumRecords(rows, key) {
+          return rows.reduce((total, row) => total + (row[key] ?? 0), 0);
+        }
+        function sumAvailable(rows, valueForRow) {
+          const values = rows
+            .map(valueForRow)
+            .filter(
+              (value) => typeof value === "number" && Number.isFinite(value),
+            );
+          return values.length
+            ? values.reduce((total, value) => total + value, 0)
+            : null;
+        }
+        function displayAvailable(value) {
+          return typeof value === "number" && Number.isFinite(value)
+            ? fmt(value)
+            : "Not available";
+        }
+        function campaignClickThroughRate(row) {
+          return row.delivered && typeof row.clicks === "number"
+            ? (row.clicks / row.delivered) * 100
+            : null;
+        }
+        function unavailable(id, message) {
+          if ($(id)) $(id).innerHTML = `<div class="sub">${message}</div>`;
+        }
+        function renderAudienceDimension(elementId, dimension) {
+          const rows = selectedRows(audienceData[dimension] || []),
+            productIndex = PRODUCTS.indexOf($("p").value),
+            totals = new Map();
+          rows.forEach((row) => {
+            const value =
+              productIndex === -1 ? row.value : row.products?.[productIndex];
+            if (typeof value !== "number") return;
+            const category =
+              dimension === "employees"
+                ? (EMPLOYEE_CATEGORY_ALIASES.get(
+                    String(row.category).trim().toLowerCase(),
+                  ) ?? row.category)
+                : row.category;
+            totals.set(category, (totals.get(category) || 0) + value);
+          });
+          if (!totals.size) {
+            unavailable(elementId, "No audience values for this filter.");
+            return;
+          }
+          const entries = [...totals.entries()];
+          if (dimension === "employees") {
+            entries.sort((a, b) => {
+              const aIndex = EMPLOYEE_CATEGORY_ORDER.indexOf(a[0]),
+                bIndex = EMPLOYEE_CATEGORY_ORDER.indexOf(b[0]);
+              if (aIndex === -1 && bIndex === -1) return b[1] - a[1];
+              if (aIndex === -1) return 1;
+              if (bIndex === -1) return -1;
+              return aIndex - bIndex;
+            });
+          } else {
+            entries.sort((a, b) => b[1] - a[1]);
+          }
+          bars(elementId, entries);
+        }
+        function renderAudienceLanguageComparison() {
+          const card = $("audienceLanguageCard");
+          if ($("r").value !== "SEBN") {
+            card.hidden = true;
+            return;
+          }
+          card.hidden = false;
+          const rows = selectedRows(
+              data.filter((row) => row.segment),
+              true,
+              false,
+              true,
+            ),
+            segments = [
+              ...new Set(rows.map((row) => String(row.segment))),
+            ].sort((a, b) => {
+              const aIndex = LANGUAGE_SEGMENT_ORDER.indexOf(a),
+                bIndex = LANGUAGE_SEGMENT_ORDER.indexOf(b);
+              if (aIndex === -1 && bIndex === -1) {
+                return a.localeCompare(b, "en-GB");
+              }
+              if (aIndex === -1) return 1;
+              if (bIndex === -1) return -1;
+              return aIndex - bIndex;
+            }),
+            entries = segments
+              .map((segment) => [
+                segment,
+                sumAvailable(
+                  rows.filter((row) => String(row.segment) === segment),
+                  (row) => metricValue(row, "market"),
+                ),
+              ])
+              .filter(([, value]) => value !== null);
+          if (!entries.length) {
+            unavailable(
+              "audienceLanguage",
+              "No language-segment audience data for this filter.",
+            );
+            return;
+          }
+          bars("audienceLanguage", entries);
+        }
+        async function loadDashboardData() {
+          const status = $("dataStatus");
+          try {
+            const response = await fetch("./dashboard-data.json", {
+              cache: "no-cache",
+            });
+            if (!response.ok) {
+              throw new Error(
+                `Could not load dashboard-data.json (HTTP ${response.status}).`,
+              );
+            }
+            const payload = await response.json();
+            if (
+              !Array.isArray(payload.records) ||
+              !Array.isArray(payload.estore) ||
+              !Array.isArray(payload.estoreMetrics) ||
+              !payload.engagement ||
+              !Array.isArray(payload.engagement.engaged) ||
+              !Array.isArray(payload.engagement.touched) ||
+              !Array.isArray(payload.engagementMetrics) ||
+              !payload.marketableBreakdown ||
+              !Array.isArray(payload.marketableBreakdown.i4b) ||
+              !Array.isArray(payload.marketableBreakdown.withoutI4B) ||
+              !Array.isArray(payload.marketableBreakdown.nonEstore) ||
+              !Array.isArray(payload.marketableBreakdownMetrics) ||
+              !payload.audienceDimensions ||
+              !Array.isArray(payload.audienceDimensions.industry) ||
+              !Array.isArray(payload.audienceDimensions.employees) ||
+              !Array.isArray(payload.audienceDimensions.sources) ||
+              !Array.isArray(payload.campaigns) ||
+              !Array.isArray(payload.forms) ||
+              !Array.isArray(payload.metrics) ||
+              !Array.isArray(payload.sheetAudit)
+            ) {
+              throw new Error(
+                "dashboard-data.json has an invalid data structure.",
+              );
+            }
+            data = payload.records;
+            estoreData = payload.estore;
+            availableEstoreMetrics = new Set(payload.estoreMetrics);
+            engagementData = {
+              engaged: payload.engagement.engaged,
+              touched: payload.engagement.touched,
+            };
+            availableEngagementMetrics = new Set(payload.engagementMetrics);
+            marketableBreakdownData = {
+              i4b: payload.marketableBreakdown.i4b,
+              withoutI4B: payload.marketableBreakdown.withoutI4B,
+              nonEstore: payload.marketableBreakdown.nonEstore,
+            };
+            availableMarketableBreakdownMetrics = new Set(
+              payload.marketableBreakdownMetrics,
+            );
+            audienceData = Object.fromEntries(
+              Object.entries(payload.audienceDimensions).map(
+                ([dimension, rows]) => [dimension, rows],
+              ),
+            );
+            campaignsData = payload.campaigns;
+            formsData = payload.forms;
+            availableMetrics = new Set(payload.metrics);
+            populateFilter(
+              "year",
+              "All Years",
+              data.map((record) => record.year),
+            );
+            const targetYear = String(previousMonthYear),
+              matchingYear = [...$("year").options].find((option) => {
+                const yearDigits = option.value.replace(/\D/g, "");
+                return (
+                  yearDigits === targetYear ||
+                  yearDigits === targetYear.slice(-2)
+                );
+              });
+            if (matchingYear) {
+              defaultYear = matchingYear.value;
+              $("year").value = defaultYear;
+            }
+            populateMonthFilter();
+            populateFilter(
+              "r",
+              "All Regions",
+              data.map((record) => record.r),
+            );
+            refreshLanguageFilter();
+            refreshCountryFilter();
+            const includedSheets = payload.sheetAudit.filter(
+                (sheet) =>
+                  sheet.status === "loaded" ||
+                  sheet.status === "included-placeholder",
+              ),
+              excludedSheets = payload.sheetAudit.filter(
+                (sheet) =>
+                  sheet.status !== "loaded" &&
+                  sheet.status !== "included-placeholder",
+              );
+            status.textContent = `Loaded ${data.filter((row) => row.country === null && !row.segment).length} metric region-period totals, ${estoreData.filter((row) => row.country === null && !row.segment).length} eStore region-period totals, ${engagementData.engaged.filter((row) => row.country === null && !row.segment).length} engaged-contact region-period totals, ${engagementData.touched.filter((row) => row.country === null && !row.segment).length} touched-contact region-period totals, ${marketableBreakdownData.i4b.filter((row) => row.country === null && !row.segment).length} I4B region-period totals, ${marketableBreakdownData.withoutI4B.filter((row) => row.country === null && !row.segment).length} without-I4B region-period totals, ${marketableBreakdownData.nonEstore.filter((row) => row.country === null && !row.segment).length} non-eStore region-period totals, ${campaignsData.length} campaigns, ${formsData.length} forms, and ${Object.values(audienceData).reduce((total, rows) => total + rows.filter((row) => row.country === null && !row.segment).length, 0)} audience region-period totals. NA, N/A, and Blank cells are ignored, not counted as zero. ${payload.missingDatabaseRows} database region-periods have no numeric total. ${includedSheets.length} of ${payload.sheetAudit.length} sheets are included; ${excludedSheets.length} sheets are excluded.`;
+            status.title = payload.sheetAudit
+              .filter((sheet) => sheet.status !== "loaded")
+              .map(
+                (sheet) =>
+                  `${sheet.name}: ${sheet.status === "included-placeholder" ? "included; values repeat across rows" : sheet.status}`,
+              )
+              .join("\n");
+            status.style.display = "none";
+            render();
+          } catch (error) {
+            status.setAttribute("role", "alert");
+            status.style.display = "block";
+            status.textContent = `Dashboard data could not be loaded: ${error.message} Serve index.html and dashboard-data.json from the same web location.`;
+          }
+        }
+        function render() {
+          const scoped = scope(),
+            db = sum("db", scoped),
+            market = sum("market", scoped),
+            opt = sum("optIn", scoped),
+            optout = sum("optOut", scoped),
+            neither = sum("neither", scoped),
+            i4bRows = selectedRows(marketableBreakdownData.i4b || []),
+            i4b = sumAvailable(i4bRows, (row) =>
+              marketableBreakdownValue(row, "i4b"),
+            ),
+            withoutI4BRows = selectedRows(
+              marketableBreakdownData.withoutI4B || [],
+            ),
+            withoutI4B = sumAvailable(withoutI4BRows, (row) =>
+              marketableBreakdownValue(row, "withoutI4B"),
+            ),
+            nonEstoreRows = selectedRows(
+              marketableBreakdownData.nonEstore || [],
+            ),
+            nonEstore = sumAvailable(nonEstoreRows, (row) =>
+              marketableBreakdownValue(row, "nonEstore"),
+            ),
+            scopedEstore = selectedRows(estoreData),
+            campaignRows = detailRows(
+              campaignsData,
+              true,
+            ).filter((row) => {
+              const year = $("year").value;
+              return year === "All Years" || row.year === year;
+            }),
+              formRows = detailRows(formsData).filter((row) => {
+                const year = $("year").value;
+                return year === "All Years" || row.year === year;
+              }),
+            hasMetricData = (metric) =>
+              scoped.some((row) => typeof row[metric] === "number"),
+            scopeValue = (metric, value) => {
+              if (!scoped.length) return "No data";
+              return hasMetricData(metric) ? fmt(value) : "Not available";
+            },
+            metricLabels = [
+              ["db", "Total Database"],
+              ["market", "Marketable Database"],
+              ["optIn", "Opt-in Contacts"],
+              ["optOut", "Opt-out Contacts"],
+              ["neither", "Neither Opt-in/Out"],
+              ["newContacts", "New Contacts"],
+            ];
+          $("totals").innerHTML = [
+            ["Total Database", db, "db"],
+            ["Marketable", market, "market"],
+            ["Opt-in", opt, "optIn"],
+            ["Opt-out", optout, "optOut"],
+            ["Neither", neither, "neither"],
+            ["New Contacts", sum("newContacts", scoped), "newContacts"],
+            [
+              "New Subscribers",
+              sum("newSubscribers", scoped),
+              "newSubscribers",
+            ],
+            [
+              "New Unsubscribers",
+              sum("newUnsubscribers", scoped),
+              "newUnsubscribers",
+            ],
+          ]
+            .map((x) =>
+              k(
+                x[0],
+                availableMetrics.has(x[2])
+                  ? scopeValue(x[2], x[1])
+                  : "Not available",
+              ),
+            )
+            .join("");
+          if (scoped.length) {
+            const consentBreakdown = [
+              ["Opt-in", opt],
+              ["Opt-out", optout],
+              ["Neither", neither],
+            ].filter(([label]) =>
+              hasMetricData(
+                { "Opt-in": "optIn", "Opt-out": "optOut", Neither: "neither" }[
+                  label
+                ],
+              ),
+            );
+            if (consentBreakdown.length) {
+              bars("execMarketBreakdown", consentBreakdown);
+            } else {
+              unavailable(
+                "execMarketBreakdown",
+                "No consent values for this filter.",
+              );
+            }
+          } else {
+            unavailable("execMarketBreakdown", "No data for this filter.");
+          }
+          const productBreakdown = PRODUCTS.map((product, index) => [
+            product,
+            sumAvailable(scoped, (row) => row.dbProducts?.[index]),
+          ]).filter(([, value]) => value !== null);
+          if (scoped.length) {
+            if (productBreakdown.length) {
+              bars("products", productBreakdown);
+            } else {
+              unavailable(
+                "products",
+                "No product values for this filter; NA cells are ignored.",
+              );
+            }
+          } else {
+            unavailable("products", "No data for this filter.");
+          }
+          line();
+          const engagedRows = selectedRows(engagementData.engaged || []);
+          const touchedRows = selectedRows(engagementData.touched || []),
+            engagementBars = [];
+          if (engagedRows.length && availableEngagementMetrics.has("engaged")) {
+            engagementBars.push([
+              "Engaged Contacts",
+              sumAvailable(engagedRows, (row) =>
+                engagementMetricValue(row, "engaged"),
+              ),
+            ]);
+          }
+          if (touchedRows.length && availableEngagementMetrics.has("touched")) {
+            engagementBars.push([
+              "Touched Contacts",
+              sumAvailable(touchedRows, (row) =>
+                engagementMetricValue(row, "touched"),
+              ),
+            ]);
+          }
+          if (engagementBars.length) {
+            bars("engage", engagementBars);
+          } else {
+            unavailable("engage", "No engagement data for this filter.");
+          }
+          const campaignSent = sumAvailable(campaignRows, (row) => row.sent),
+            delivered = sumAvailable(campaignRows, (row) => row.delivered),
+            uniqueOpens = sumAvailable(campaignRows, (row) => row.uniqueOpens),
+            clicks = sumAvailable(campaignRows, (row) => row.clicks),
+            unsubscribes = sumAvailable(
+              campaignRows,
+              (row) => row.unsubscribes,
+            ),
+            campaignOpenRate =
+              delivered && uniqueOpens !== null
+                ? (uniqueOpens / delivered) * 100
+                : null,
+            campaignCtr =
+              delivered && clicks !== null
+                ? (clicks / delivered) * 100
+                : null;
+          $("campaignSnap").innerHTML = [
+            ["Campaigns", campaignRows.length],
+            ["Emails Sent", displayAvailable(campaignSent)],
+            ["Delivered", displayAvailable(delivered)],
+            [
+              "Open Rate",
+              campaignOpenRate === null
+                ? "Not available"
+                : campaignOpenRate.toFixed(1) + "%",
+            ],
+            [
+              "CTR",
+              campaignCtr === null
+                ? "Not available"
+                : campaignCtr.toFixed(1) + "%",
+            ],
+            ["Unsubs", displayAvailable(unsubscribes)],
+          ]
+            .map((x) => k(x[0], x[1]))
+            .join("");
+          const submissions = sumAvailable(formRows, (row) => row.submissions),
+            uniqueSubmissions = sumAvailable(
+              formRows,
+              (row) => row.uniqueSubmissions,
+            ),
+            newFormContacts = sumAvailable(formRows, (row) => row.newContacts),
+            marketableContacts = sumAvailable(
+              formRows,
+              (row) => row.marketableContacts,
+            );
+          $("formSnap").innerHTML = [
+            ["Submissions", displayAvailable(submissions)],
+            ["Unique Submitters", displayAvailable(uniqueSubmissions)],
+            ["New Contacts", displayAvailable(newFormContacts)],
+            ["Marketable Created", displayAvailable(marketableContacts)],
+          ]
+            .map((x) => k(x[0], x[1]))
+            .join("");
+          $("consentKpis").innerHTML = [
+            ["Opt-in", scopeValue("optIn", opt)],
+            ["Opt-out", scopeValue("optOut", optout)],
+            ["Neither", scopeValue("neither", neither)],
+          ]
+            .map((x) => k(x[0], x[1]))
+            .join("");
+          // Show all months even if there is no selected-period KPI record.
+          const trendDatabaseRows = fullYearTrendRows(data).map((row) => ({
+              ...row,
+              optIn: metricValue(row, "optIn"),
+              optOut: metricValue(row, "optOut"),
+              neither: metricValue(row, "neither"),
+              market: metricValue(row, "market"),
+            })),
+            consentTrendSets = trendComparisonSets(trendDatabaseRows, [
+              { label: "Opt-in", value: (row) => row.optIn, colors: ["#15803d", "#86c66a"] },
+              { label: "Opt-out", value: (row) => row.optOut, colors: ["#be123c", "#fb7185"] },
+              { label: "Neither", value: (row) => row.neither, colors: ["#b45309", "#fbbf24"] },
+            ]);
+          renderYearComparison("consentTrend", consentTrendSets,
+            "No FY25 or FY26 consent values for these filters.");
+          const compositionMetrics = [
+              { label: "Marketable DB", rows: trendDatabaseRows, value: (row) => row.market, colors: ["#1267e8", "#7c4dff"] },
+              { label: "I4B", rows: fullYearTrendRows(marketableBreakdownData.i4b || []), value: (row) => marketableBreakdownValue(row, "i4b"), colors: ["#15803d", "#86c66a"] },
+              { label: "Without I4B", rows: fullYearTrendRows(marketableBreakdownData.withoutI4B || []), value: (row) => marketableBreakdownValue(row, "withoutI4B"), colors: ["#6d28d9", "#c4b5fd"] },
+              { label: "Non-eStore", rows: fullYearTrendRows(marketableBreakdownData.nonEstore || []), value: (row) => marketableBreakdownValue(row, "nonEstore"), colors: ["#b45309", "#fbbf24"] },
+            ],
+            marketTrendSets = compositionMetrics.flatMap(({ label, rows, value, colors }) =>
+              trendComparisonSets(rows, [{ label, value, colors }]),
+            );
+          renderYearComparison("marketTrend", marketTrendSets,
+            "No FY25 or FY26 marketable values for these filters.");
+          if (scoped.length) {
+            const consentMix = [
+              ["Opt-in", opt],
+              ["Opt-out", optout],
+              ["Neither", neither],
+            ].filter(([label]) =>
+              hasMetricData(
+                { "Opt-in": "optIn", "Opt-out": "optOut", Neither: "neither" }[
+                  label
+                ],
+              ),
+            );
+            if (consentMix.length) {
+              bars("consentMix", consentMix);
+            } else {
+              unavailable("consentMix", "No consent values for this filter.");
+            }
+            bars("marketMix", [
+              ...(scoped.some((row) => typeof row.market === "number")
+                ? [["Marketable Database", market]]
+                : []),
+              ...(i4b !== null ? [["I4B", i4b]] : []),
+              ...(withoutI4B !== null ? [["Without I4B", withoutI4B]] : []),
+              ...(nonEstore !== null ? [["Non-eStore", nonEstore]] : []),
+            ]);
+            const consentRates = [
+              ["Opt-in Rate", "optIn", db ? (opt / db) * 100 : null],
+              ["Opt-out Rate", "optOut", db ? (optout / db) * 100 : null],
+              ["Neither Rate", "neither", db ? (neither / db) * 100 : null],
+            ]
+              .filter(
+                ([, metric, value]) =>
+                  hasMetricData(metric) &&
+                  hasMetricData("db") &&
+                  value !== null,
+              )
+              .map(([label, , value]) => [label, value]);
+            if (consentRates.length) {
+              bars("consentRates", consentRates);
+            } else {
+              unavailable("consentRates", "No consent rates for this filter.");
+            }
+            if (hasMetricData("db") && hasMetricData("market")) {
+              bars("marketRates", [
+                ["Marketable Rate", db ? (market / db) * 100 : null],
+              ]);
+            } else {
+              unavailable("marketRates", "No marketable rate for this filter.");
+            }
+          } else {
+            [
+              "consentMix",
+              "consentRates",
+              "marketMix",
+              "marketRates",
+            ].forEach((id) => unavailable(id, "No data for this filter."));
+          }
+          $("marketKpis").innerHTML = [
+            ["Total Marketable", scopeValue("market", market)],
+            ["I4B", i4b === null ? "Not available" : fmt(i4b)],
+            [
+              "Without I4B",
+              withoutI4B === null ? "Not available" : fmt(withoutI4B),
+            ],
+            [
+              "Non-eStore",
+              nonEstore === null ? "Not available" : fmt(nonEstore),
+            ],
+          ]
+            .map((x) => k(x[0], typeof x[1] === "number" ? fmt(x[1]) : x[1]))
+            .join("");
+          const registered = sumAvailable(scopedEstore, (row) =>
+              estoreMetricValue(row, "registered"),
+            ),
+            sale = sumAvailable(scopedEstore, (row) =>
+              estoreMetricValue(row, "sale"),
+            ),
+            abandoned = sumAvailable(scopedEstore, (row) =>
+              estoreMetricValue(row, "abandoned"),
+            ),
+            estoreTotals = { registered, sale, abandoned },
+            estoreLabels = {
+              registered: "Registered",
+              sale: "Sale",
+              abandoned: "Abandoned",
+            };
+          $("estoreKpis").innerHTML = [
+            ["Registered", registered],
+            ["Sale", sale],
+            ["Abandoned", abandoned],
+            [
+              "Sale Rate",
+              registered && sale !== null
+                ? ((sale / registered) * 100).toFixed(1) + "%"
+                : "Not available",
+            ],
+          ]
+            .map((x) =>
+              k(
+                x[0],
+                scopedEstore.length
+                  ? x[1] === null
+                    ? "Not available"
+                    : typeof x[1] === "number"
+                      ? fmt(x[1])
+                      : x[1]
+                  : "No data",
+              ),
+            )
+            .join("");
+          const estoreTrendRows = fullYearTrendRows(estoreData);
+          renderYearComparison("estoreTrend", trendComparisonSets(estoreTrendRows, [
+            { label: "Registered", value: (row) => estoreMetricValue(row, "registered"), colors: ["#1267e8", "#93c5fd"] },
+            { label: "Sale", value: (row) => estoreMetricValue(row, "sale"), colors: ["#15803d", "#86c66a"] },
+            { label: "Abandoned", value: (row) => estoreMetricValue(row, "abandoned"), colors: ["#be123c", "#fb7185"] },
+          ]), "No FY25 or FY26 eStore values for these filters.");
+          if (scopedEstore.length) {
+            bars(
+              "estoreMix",
+              Object.entries(estoreTotals).map(([metric, value]) => [
+                estoreLabels[metric],
+                value,
+              ]),
+            );
+            bars("estoreRates", [
+              [
+                "Sale / Registered",
+                registered && sale !== null
+                  ? (sale / registered) * 100
+                  : null,
+              ],
+              [
+                "Abandoned / Registered",
+                registered && abandoned !== null
+                  ? (abandoned / registered) * 100
+                  : null,
+              ],
+            ]);
+          } else {
+            ["estoreMix", "estoreRates"].forEach((id) =>
+              unavailable(id, "No eStore data for this filter."),
+            );
+          }
+          renderAudienceDimension("industry", "industry");
+          renderAudienceDimension("employees", "employees");
+          renderAudienceDimension("sources", "sources");
+          renderAudienceLanguageComparison();
+          if (scoped.length) {
+            const marketableByRegion = new Map();
+            scoped.forEach((row) => {
+              const rows = marketableByRegion.get(row.r) || [];
+              rows.push(row);
+              marketableByRegion.set(row.r, rows);
+            });
+            bars(
+              "audienceRegion",
+              [...marketableByRegion.entries()]
+                .map(([region, rows]) => [
+                  region,
+                  sumAvailable(rows, (row) => row.market),
+                ])
+                .sort((a, b) => (b[1] ?? -Infinity) - (a[1] ?? -Infinity)),
+            );
+          } else {
+            unavailable(
+              "audienceRegion",
+              "No marketable data for this filter.",
+            );
+          }
+          const campaignAllMonths = fullYearTrendRows(campaignsData, true),
+            campaignPerformanceSets = [
+              ...["FY25", "FY26"].map((year, index) => ({
+                label: `${year} Open Rate`,
+                v: yearMonthValues(campaignAllMonths, year, (rows) =>
+                  deliveredBasedRate(rows, "uniqueOpens")),
+                c: ["#1267e8", "#93c5fd"][index],
+                format: "percent",
+              })),
+              ...["FY25", "FY26"].map((year, index) => ({
+                label: `${year} CTR`,
+                v: yearMonthValues(campaignAllMonths, year, (rows) =>
+                  deliveredBasedRate(rows, "clicks")),
+                c: ["#b45309", "#fbbf24"][index],
+                format: "percent",
+              })),
+            ].filter((set) => set.v.some((value) => value !== null));
+          $("campaignGraphSub").textContent = campaignPerformanceSets.some(
+            (set) => set.label.includes("Open Rate"))
+            ? `Jan–Dec · ${trendYearLabel()} · Delivered-based Open Rate & CTR · Region, Language and Country filters apply.`
+            : `Jan–Dec · ${trendYearLabel()} · Delivered-based CTR; Open Rate unavailable · Region, Language and Country filters apply.`;
+          renderYearComparison("campaignGraph", campaignPerformanceSets,
+            "No FY25 or FY26 campaign rate data for these filters.");
+          // CTR uses the selected Year for its series, but always shows Jan-Dec.
+          const campaignCtrSets = visibleTrendYears().map((year) => ({
+            label: `${year} CTR`,
+            v: yearMonthValues(campaignAllMonths, year, (rows) =>
+              deliveredBasedRate(rows, "clicks")),
+            c: CAMPAIGN_YEAR_COLORS.get(year),
+            format: "percent",
+          }));
+          $("campaignYoYSub").textContent =
+            `January–December · ${trendYearLabel()} · Delivered-based CTR. ` +
+            "Quarter and Month selections do not restrict this chart; " +
+            "Jan 2025–Sep 2026 is SEBN-only.";
+          if (campaignCtrSets.some((set) =>
+            set.v.some((value) => value !== null))) {
+            lineMulti("campaignYoYGraph", campaignCtrSets, M,
+              `Jan–Dec · ${trendYearLabel()} · gap = hidden or unavailable`);
+          } else {
+            unavailable("campaignYoYGraph",
+              "No FY25 or FY26 campaign CTR data for these filters.");
+          }
+          bars(
+            "campaignMix",
+            [...new Set(campaignRows.map((row) => row.type))].map((type) => [
+              type,
+              campaignRows.filter((row) => row.type === type).length,
+            ]),
+          );
+          const formByType = [...new Set(formRows.map((row) => row.type))].map(
+            (type) => [
+              type,
+              sumAvailable(formRows.filter((row) => row.type === type),
+                (row) => row.submissions),
+            ],
+          );
+          renderYearComparison("formGraph", trendComparisonSets(
+            fullYearTrendRows(formsData), [
+              { label: "Submissions", value: (row) => row.submissions,
+                colors: ["#15803d", "#86c66a"] },
+            ]), "No FY25 or FY26 form submission values for these filters.");
+          bars("formMix", formByType);
+          if (scoped.length) {
+            const explorerMetrics = metricLabels
+              .filter(([metric]) => availableMetrics.has(metric))
+              .map(([metric, label]) => [
+                label,
+                sumAvailable(scoped, (row) => row[metric]),
+              ]);
+            if (explorerMetrics.some(([, value]) => value !== null)) {
+              bars("explorerGraph", explorerMetrics);
+            } else {
+              unavailable("explorerGraph", "No metric values for this filter.");
+            }
+          } else {
+            unavailable("explorerGraph", "No data for this filter.");
+          }
+          const productIndex = PRODUCTS.indexOf($("p").value);
+          let explorerRows = [];
+          [...scoped]
+            .sort(
+              (a, b) =>
+                Number(String(b.year).replace(/\D/g, "")) -
+                  Number(String(a.year).replace(/\D/g, "")) ||
+                M.indexOf(b.m) - M.indexOf(a.m),
+            )
+            .forEach((row) => {
+              metricLabels
+                .filter(
+                  ([metric]) =>
+                    availableMetrics.has(metric) &&
+                    row[metric] !== null &&
+                    row[metric] !== undefined,
+                )
+                .forEach(([metric, label]) => {
+                  const productValues = row[`${metric}Products`] || [],
+                    selectedCountry = $("country").value,
+                    rowRegion = row.r ?? row.region,
+                    countryLabel =
+                      row.country ??
+                      (selectedCountry === "Netherlands" &&
+                      rowRegion === "SEBN"
+                        ? row.segment
+                          ? `Netherlands (${row.segment})`
+                          : "Netherlands (all languages)"
+                        : "All Countries");
+                  explorerRows.push(
+                    `<tr><td>${label}</td><td>${escapeHtml(row.q)}</td><td>${escapeHtml(row.m)}</td><td>${escapeHtml(row.r)}</td><td>${escapeHtml(countryLabel)}</td><td>${fmt(row[metric])}</td>${PRODUCTS.map((_, index) => `<td>${productIndex !== -1 && productIndex !== index ? "--" : productValues[index] == null ? "Not available" : fmt(productValues[index])}</td>`).join("")}</tr>`,
+                  );
+                });
+            });
+          $("explorerRows").innerHTML = scoped.length
+            ? explorerRows.slice(0, 100).join("")
+            : '<tr><td colspan="12">No data for this filter.</td></tr>';
+          window.__campaignRows = campaignRows
+            .filter(
+              (row) =>
+                typeof row.sent === "number" && Number.isFinite(row.sent),
+            )
+            .sort(
+              (a, b) =>
+                Number(String(b.year).replace(/\D/g, "")) -
+                  Number(String(a.year).replace(/\D/g, "")) ||
+                M.indexOf(b.month) - M.indexOf(a.month),
+            )
+            .map((row) => {
+              const ctr = campaignClickThroughRate(row);
+              return `<tr><td>${escapeHtml(row.campaign)}</td><td>${escapeHtml(row.region)}</td><td>${escapeHtml(row.country === "All" ? "All Countries" : (row.country ?? "Not available"))}</td><td>${escapeHtml(row.month)}</td><td>${escapeHtml(row.sentOn ?? "Not available")}</td><td>${escapeHtml(row.type)}</td><td>${displayAvailable(row.sent)}</td><td>${displayAvailable(row.delivered)}</td><td>${displayAvailable(row.clicks)}</td><td>${displayAvailable(row.uniqueClicks)}</td><td>${ctr === null ? "Not available" : ctr.toFixed(1) + "%"}</td></tr>`;
+            });
+          window.__formRows = formRows
+            .filter(
+              (row) =>
+                typeof row.submissions === "number" &&
+                Number.isFinite(row.submissions),
+            )
+            .sort(
+              (a, b) =>
+                Number(String(b.year).replace(/\D/g, "")) -
+                  Number(String(a.year).replace(/\D/g, "")) ||
+                M.indexOf(b.month) - M.indexOf(a.month),
+            )
+            .map(
+              (row) => {
+                const country =
+                  row.country === "All"
+                    ? "All Countries"
+                    : (row.country ?? "Not available");
+                return `<tr>
+                  <td>${escapeHtml(row.year)}</td>
+                  <td>${escapeHtml(row.quarter)}</td>
+                  <td>${escapeHtml(row.month)}</td>
+                  <td>${escapeHtml(row.region)}</td>
+                  <td>${escapeHtml(row.name)}</td>
+                  <td>${escapeHtml(row.type)}</td>
+                  <td>${escapeHtml(country)}</td>
+                  <td>${displayAvailable(row.submissions)}</td>
+                  <td>${displayAvailable(row.uniqueSubmissions)}</td>
+                  <td>${displayAvailable(row.newContacts)}</td>
+                  <td>${displayAvailable(row.marketableContacts)}</td>
+                </tr>`;
+              },
+            );
+          renderPaginatedTable("campaign");
+          renderPaginatedTable("form");
+        }
+        const tablePages = {
+          campaign: { page: 1, size: 10 },
+          form: { page: 1, size: 10 },
+        };
+        function renderPaginatedTable(kind) {
+          let st = tablePages[kind],
+            rows =
+              kind === "campaign"
+                ? window.__campaignRows || []
+                : window.__formRows || [],
+            pages = Math.max(1, Math.ceil(rows.length / st.size));
+          st.page = Math.min(st.page, pages);
+          let start = (st.page - 1) * st.size,
+            end = Math.min(start + st.size, rows.length),
+            body = $(kind + "Rows"),
+            pager = $(kind + "Pager");
+          if (!body || !pager) return;
+          body.innerHTML = rows.length ? rows.slice(start, end).join("") : `<tr><td colspan="11">No data for these filters.</td></tr>`;
+          let nums = "";
+          for (
+            let n = Math.max(1, st.page - 1);
+            n <= Math.min(pages, st.page + 1);
+            n++
+          )
+            nums += `<button class="page-num ${n === st.page ? "active-page" : ""}" data-page="${n}">${n}</button>`;
+          pager.innerHTML = `<span>${rows.length ? start + 1 : 0}-${end} of ${rows.length}</span><div class="pager-controls"><select aria-label="Rows per page"><option ${st.size === 5 ? "selected" : ""}>5</option><option ${st.size === 10 ? "selected" : ""}>10</option><option ${st.size === 20 ? "selected" : ""}>20</option></select><button class="ghost prev" ${st.page === 1 ? "disabled" : ""}>Previous</button>${nums}<button class="next" ${st.page === pages ? "disabled" : ""}>Next</button></div>`;
+          pager.querySelector("select").onchange = (e) => {
+            st.size = +e.target.value;
+            st.page = 1;
+            renderPaginatedTable(kind);
+          };
+          pager.querySelector(".prev").onclick = () => {
+            if (st.page > 1) {
+              st.page--;
+              renderPaginatedTable(kind);
+            }
+          };
+          pager.querySelector(".next").onclick = () => {
+            if (st.page < pages) {
+              st.page++;
+              renderPaginatedTable(kind);
+            }
+          };
+          pager.querySelectorAll(".page-num").forEach(
+            (b) =>
+              (b.onclick = () => {
+                st.page = +b.dataset.page;
+                renderPaginatedTable(kind);
+              }),
+          );
+        }
+        function resetTablePages() {
+          Object.values(tablePages).forEach((x) => (x.page = 1));
+        }
+        function selectLatestYearWhenAllYears() {
+          if ($("year").value !== "All Years") return;
+          const latestYear = [
+            ...new Set(data.map((row) => row.year)),
+          ].sort(
+            (a, b) =>
+              Number(String(b).replace(/\D/g, "")) -
+              Number(String(a).replace(/\D/g, "")),
+          )[0];
+          if (latestYear) {
+            $("year").value = latestYear;
+            populateMonthFilter();
+          }
+        }
+        document.querySelectorAll("select").forEach(
+          (x) =>
+            (x.onchange = (event) => {
+              if (
+                event.target.id === "year" ||
+                event.target.id === "r"
+              ) {
+                if (populateMonthFilter()) {
+                  if (!periodMonthAuto) {
+                    $("q").value = quarterForMonth($("m").value);
+                  }
+                }
+              } else if (event.target.id === "m") {
+                if (event.target.value === "All Months") {
+                  periodMonthAuto = true;
+                  $("q").value = "All Periods";
+                  updatePeriodMonthSelection();
+                } else {
+                  periodMonthAuto = false;
+                  resolvedPeriodYear = null;
+                  resolvedPeriodMonth = null;
+                  $("periodSummary").textContent = "";
+                  $("q").value = quarterForMonth(event.target.value);
+                }
+              } else if (event.target.id === "q") {
+                periodMonthAuto = true;
+                updatePeriodMonthSelection();
+              }
+              if (event.target.id === "r") {
+                refreshLanguageFilter();
+                refreshCountryFilter();
+              }
+              if (event.target.id === "segment") refreshCountryFilter();
+              if (
+                periodMonthAuto &&
+                event.target.id !== "q"
+              ) {
+                updatePeriodMonthSelection();
+              }
+              resetTablePages();
+              render();
+            }),
+        );
+        document.querySelectorAll(".tab").forEach(
+          (b) =>
+            (b.onclick = () => {
+              document
+                .querySelectorAll(".tab,.section")
+                .forEach((x) => x.classList.remove("active"));
+              b.classList.add("active");
+              $(b.dataset.t).classList.add("active");
+              if (populateMonthFilter()) {
+                if (!periodMonthAuto) {
+                  $("q").value = quarterForMonth($("m").value);
+                }
+              }
+              if (periodMonthAuto) updatePeriodMonthSelection();
+              refreshCountryFilter();
+              resetTablePages();
+              render();
+            }),
+        );
+        $("reset").onclick = () => {
+          periodMonthAuto = false;
+          resolvedPeriodYear = null;
+          resolvedPeriodMonth = null;
+          $("periodSummary").textContent = "";
+          $("year").value = defaultYear;
+          $("r").value = "All Regions";
+          $("segment").value = "All Languages";
+          $("country").value = "All Countries";
+          $("p").value = "All Products";
+          refreshLanguageFilter();
+          populateMonthFilter();
+          $("m").value = M[previousMonthIndex];
+          $("q").value = quarterForMonth($("m").value);
+          refreshCountryFilter();
+          resetTablePages();
+          render();
+        };
+        loadDashboardData();
+      })();
+    </script>
+  </body>
+</html>
